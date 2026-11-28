@@ -16,35 +16,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  construire:
-    name: construire
+  decide:
+    name: decide
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 5
     outputs:
-      a_faire: ${{ steps.controle.outputs.a_faire }}
+      publish: ${{ steps.decision.outputs.publish }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Faut-il publier ?
-        id: controle
+      - name: Anything to publish
+        id: decision
         env:
           EVENEMENT: ${{ github.event_name }}
         run: |
           derniere=$(gh release view --repo FantasmaGlad/Bonk --json tagName --jq '.tagName | ltrimstr("v")')
           publiee=$(curl -fsSL https://packages.bonk-os.app/version.txt || true)
           if [ "$EVENEMENT" != schedule ] || [ "$derniere" != "$publiee" ]; then a_faire=true; else a_faire=false; fi
-          echo "a_faire=$a_faire" >> "$GITHUB_OUTPUT"
+          echo "publish=$a_faire" >> "$GITHUB_OUTPUT"
+
+  construire:
+    name: construire
+    needs: decide
+    if: needs.decide.outputs.publish == 'true'
+    # The signing key lives in this environment, deployable from main only; pull requests use a throwaway key.
+    environment: ${{ github.event_name != 'pull_request' && 'packages' || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Outils
-        if: steps.controle.outputs.a_faire == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev rpm createrepo-c gnupg zstd
-      # Fork PRs lack the secret: a throwaway key is used and everything is still checked.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - run: corepack enable
+      - name: Site
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm test
+          pnpm build
+      # After the site build, so npm install scripts never run beside the key; pull requests use a throwaway key.
       - name: Clé de signature
-        if: steps.controle.outputs.a_faire == 'true'
         env:
           CLE: ${{ github.event_name != 'pull_request' && secrets.GPG_PRIVATE_KEY || '' }}
           EMPREINTE: ${{ vars.GPG_KEY_ID }}
@@ -56,26 +77,10 @@ jobs:
             printf '%s' "$CLE" | gpg --batch --import
           fi
           echo "GPG_KEY_ID=$EMPREINTE" >> "$GITHUB_ENV"
-      - if: steps.controle.outputs.a_faire == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24"
-      - if: steps.controle.outputs.a_faire == 'true'
-        run: corepack enable
-      - name: Site
-        if: steps.controle.outputs.a_faire == 'true'
-        working-directory: web
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm lint
-          pnpm test
-          pnpm build
       - name: Construire les dépôts
-        if: steps.controle.outputs.a_faire == 'true'
         run: bash scripts/construire.sh
       # Install from the built tree before publishing: a broken repository never reaches the public address.
       - name: Installer avant de publier
-        if: steps.controle.outputs.a_faire == 'true'
         run: |
           essai=$(mktemp -d)
           cp -r site/. "$essai"
@@ -92,14 +97,13 @@ jobs:
             echo "::endgroup::"
           done
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: steps.controle.outputs.a_faire == 'true'
         with:
           path: site
           include-hidden-files: true
 
   publication:
     name: publication
-    if: github.event_name != 'pull_request' && needs.construire.outputs.a_faire == 'true'
+    if: github.event_name != 'pull_request'
     needs: construire
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -157,7 +161,7 @@ jobs:
   scripts:
     name: script (${{ matrix.nom }})
     needs: [construire, publication]
-    if: ${{ !cancelled() && needs.construire.result == 'success' && needs.construire.outputs.a_faire == 'true' && needs.publication.result != 'failure' }}
+    if: ${{ !cancelled() && needs.construire.result == 'success' && needs.publication.result != 'failure' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -196,7 +200,7 @@ jobs:
   verification:
     name: verification (${{ matrix.nom }})
     needs: [construire, publication]
-    if: ${{ !cancelled() && needs.construire.result == 'success' && needs.construire.outputs.a_faire == 'true' && needs.publication.result != 'failure' }}
+    if: ${{ !cancelled() && needs.construire.result == 'success' && needs.publication.result != 'failure' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
