@@ -41,6 +41,7 @@ jobs:
           CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
           CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
           GITHUB_TOKEN: ${{ github.token }}
+          BONK_REPOSITORY: ${{ github.repository_owner }}/Bonk
         run: |
           gh auth setup-git
           dossier=$(mktemp -d)

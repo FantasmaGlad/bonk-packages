@@ -2,6 +2,8 @@ import datetime
 import json
 import tempfile
 import unittest
+import urllib.error
+from unittest import mock
 from pathlib import Path
 
 import compteurs
@@ -100,12 +102,33 @@ class Registre(unittest.TestCase):
             }
             resume = compteurs.ecrire_totaux(dossier, github)
             self.assertEqual(resume["counted_until"], "2026-11-29")
+            self.assertEqual((resume["schema_version"], resume["sampled"]), (1, ["total", "raw", "repositories", "channels"]))
             self.assertEqual((resume["github"]["total"], resume["repositories"], resume["total"]), (50, 1350, 1400))
             self.assertEqual(resume["channels"]["homebrew"], 5)
             self.assertEqual(resume["raw"], 50 + 110 + 1350)
             self.assertEqual(json.loads((dossier / "telechargements.json").read_text()), resume)
             messages = {nom: json.loads((dossier / f"{nom}.json").read_text())["message"] for nom in ("total", "homebrew", "paquets")}
             self.assertEqual(messages, {"total": "1.4k", "homebrew": "5", "paquets": "1.4k"})
+
+    def test_a_network_or_server_failure_is_retried_a_client_error_is_not(self):
+        server = urllib.error.HTTPError("u", 502, "bad gateway", {}, None)
+        client = urllib.error.HTTPError("u", 404, "not found", {}, None)
+        network = urllib.error.URLError("reset")
+        cases = [
+            ([network, {"ok": 1}], {"ok": 1}, 2),
+            ([server, server, {"ok": 2}], {"ok": 2}, 3),
+            ([client], urllib.error.HTTPError, 1),
+            ([network, network, network], urllib.error.URLError, 3),
+        ]
+        request = compteurs.urllib.request.Request("https://h/")
+        for answers, expected, calls in cases:
+            with mock.patch.object(compteurs, "fetch_json", side_effect=answers) as fetch:
+                if isinstance(expected, type):
+                    with self.assertRaises(expected):
+                        compteurs.read_json(request, wait=0)
+                else:
+                    self.assertEqual(compteurs.read_json(request, wait=0), expected)
+            self.assertEqual(fetch.call_count, calls, answers)
 
     def test_seuls_les_jours_finis_et_non_comptes(self):
         with tempfile.TemporaryDirectory() as racine:
