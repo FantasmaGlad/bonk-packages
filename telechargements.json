@@ -1,12 +1,19 @@
 {
+ "schema_version": 1,
+ "sampled": [
+  "total",
+  "raw",
+  "repositories",
+  "channels"
+ ],
  "counted_until": "2026-11-27",
- "total": 1764,
- "raw": 2413,
+ "total": 1804,
+ "raw": 2486,
  "github": {
-  "total": 1764,
-  "archive": 746,
+  "total": 1804,
+  "archive": 764,
   "installer": 43,
-  "package": 959,
+  "package": 981,
   "android": 16
  },
  "repositories": 0,
