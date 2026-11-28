@@ -69,7 +69,12 @@ jobs:
         env:
           CLE: ${{ github.event_name != 'pull_request' && secrets.GPG_PRIVATE_KEY || '' }}
           EMPREINTE: ${{ vars.GPG_KEY_ID }}
+          EVENT: ${{ github.event_name }}
         run: |
+          if [ -z "$CLE" ] && [ "$EVENT" != pull_request ]; then
+            echo "ERROR: GPG_PRIVATE_KEY missing from the packages environment; nothing is published" >&2
+            exit 1
+          fi
           if [ -z "$CLE" ]; then
             gpg --batch --passphrase '' --quick-generate-key "Essai <essai@invalid>" rsa2048 sign 1d
             EMPREINTE=$(gpg --list-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
