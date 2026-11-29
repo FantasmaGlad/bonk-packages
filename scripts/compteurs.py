@@ -169,12 +169,14 @@ def ecrire_totaux(dossier: Path, github: dict[str, int]) -> dict:
         "counted_until": jours[-1].stem if jours else None,
         "total": sum(par_type.values()) + depots,
         "raw": sum(github.values()) + depots,
-        "github": {"total": sum(par_type.values()), **par_type},
+        # Every file of every release, as GitHub counts it, deleted releases included.
+        "github": {"total": sum(par_type.values()), **par_type, "all_files": sum(github.values())},
         "repositories": depots,
         "channels": canaux,
     }
     (dossier / "telechargements.json").write_text(json.dumps(resume, indent=1) + "\n")
     badge(dossier, "total", "Downloads", resume["total"])
+    badge(dossier, "releases", "Downloads", resume["github"]["all_files"])
     badge(dossier, "homebrew", "Homebrew downloads", canaux["homebrew"])
     badge(dossier, "paquets", "Package downloads", depots + canaux["script"] + canaux["scoop"])
     return resume
