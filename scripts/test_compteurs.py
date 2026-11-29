@@ -106,9 +106,10 @@ class Registre(unittest.TestCase):
             self.assertEqual((resume["github"]["total"], resume["repositories"], resume["total"]), (50, 1350, 1400))
             self.assertEqual(resume["channels"]["homebrew"], 5)
             self.assertEqual(resume["raw"], 50 + 110 + 1350)
+            self.assertEqual(resume["github"]["all_files"], 50 + 110)
             self.assertEqual(json.loads((dossier / "telechargements.json").read_text()), resume)
-            messages = {nom: json.loads((dossier / f"{nom}.json").read_text())["message"] for nom in ("total", "homebrew", "paquets")}
-            self.assertEqual(messages, {"total": "1.4k", "homebrew": "5", "paquets": "1.4k"})
+            messages = {nom: json.loads((dossier / f"{nom}.json").read_text())["message"] for nom in ("total", "homebrew", "paquets", "releases")}
+            self.assertEqual(messages, {"total": "1.4k", "homebrew": "5", "paquets": "1.4k", "releases": "160"})
 
     def test_a_network_or_server_failure_is_retried_a_client_error_is_not(self):
         server = urllib.error.HTTPError("u", 502, "bad gateway", {}, None)
