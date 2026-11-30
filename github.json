@@ -188,11 +188,11 @@
  "v0.1.7/FantasmaGlad.Bonk.yaml": 2,
  "v0.1.7/SHA256SUMS": 48,
  "v0.1.7/SHA256SUMS.asc": 24,
- "v0.1.7/bonk-cli.rb": 3,
+ "v0.1.7/bonk-cli.rb": 6,
  "v0.1.7/bonk-release-key.asc": 24,
  "v0.1.7/bonk.cdx.json": 3,
  "v0.1.7/bonk.json": 5,
- "v0.1.7/bonk.rb": 3,
+ "v0.1.7/bonk.rb": 6,
  "v0.1.7/bonkos-bin.PKGBUILD": 1,
  "v0.1.7/bonkos-cli-bin.PKGBUILD": 1
 }
