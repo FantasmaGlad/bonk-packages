@@ -6,23 +6,23 @@
   "repositories",
   "channels"
  ],
- "counted_until": "2026-11-29",
- "total": 2368,
- "raw": 3192,
+ "counted_until": "2026-11-30",
+ "total": 2388,
+ "raw": 3249,
  "github": {
-  "total": 2171,
-  "archive": 916,
+  "total": 2191,
+  "archive": 936,
   "installer": 64,
   "package": 1168,
   "android": 23,
-  "all_files": 2995
+  "all_files": 3052
  },
  "repositories": 197,
  "channels": {
   "homebrew": 6,
-  "script": 94,
+  "script": 98,
   "scoop": 14,
-  "site": 2,
+  "site": 10,
   "readme": 22,
   "apt": 79,
   "rpm": 78,
