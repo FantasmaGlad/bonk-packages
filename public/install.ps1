@@ -1,130 +1,135 @@
 # Usage: irm https://packages.bonk-os.app/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
 
-$depot = 'FantasmaGlad/Bonk'
-$cleRelease = '9F67B75803CE75260FB0D8952F20472E7865EDF1'
-$emetteur = 'https://token.actions.githubusercontent.com'
+$repo = 'FantasmaGlad/Bonk'
+$releaseKey = '9F67B75803CE75260FB0D8952F20472E7865EDF1'
+$issuer = 'https://token.actions.githubusercontent.com'
 
-function Test-Outil([string]$nom) { [bool](Get-Command $nom -ErrorAction SilentlyContinue) }
+function Test-Tool([string]$name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
+
+# Releases up to 0.1.7 were built by the same workflow under its former name.
+function Get-ReleaseWorkflow([string]$version) {
+  if ([version]($version -replace '-.*$', '') -le [version]'0.1.7') { 'binaires.yml' } else { 'binaries.yml' }
+}
 
 # A gpg built for MSYS (Git for Windows) reads paths as /c/x and says so on its Home line; Gpg4win reads C:/x.
-function ConvertTo-CheminGpg([string]$chemin, [bool]$msys) {
-  $chemin = $chemin.Replace('\', '/')
-  if ($msys -and $chemin -match '^([A-Za-z]):/(.*)$') { "/$($Matches[1].ToLower())/$($Matches[2])" } else { $chemin }
+function ConvertTo-GpgPath([string]$path, [bool]$msys) {
+  $path = $path.Replace('\', '/')
+  if ($msys -and $path -match '^([A-Za-z]):/(.*)$') { "/$($Matches[1].ToLower())/$($Matches[2])" } else { $path }
 }
 
 # Windows PowerShell turns the standard error of a native command into a terminating error under Stop.
-function Invoke-Outil([string]$nom, [string[]]$arguments) {
+function Invoke-Tool([string]$name, [string[]]$arguments) {
   $ErrorActionPreference = 'Continue'
-  $sortie = & $nom @arguments 2>&1 | ForEach-Object { "$_" }
-  [pscustomobject]@{ Code = $LASTEXITCODE; Sortie = @($sortie) }
+  $output = & $name @arguments 2>&1 | ForEach-Object { "$_" }
+  [pscustomobject]@{ Code = $LASTEXITCODE; Output = @($output) }
 }
 
-function Confirm-Signature([string]$travail, [string]$base, [string]$version) {
-  if (-not (Test-Outil gpg)) {
-    Write-Warning "gpg is missing: the signature of SHA256SUMS by the Bonk release key $cleRelease was not checked."
+function Confirm-Signature([string]$work, [string]$base, [string]$version) {
+  if (-not (Test-Tool gpg)) {
+    Write-Warning "gpg is missing: the signature of SHA256SUMS by the Bonk release key $releaseKey was not checked."
     return
   }
-  $signature = Join-Path $travail 'SHA256SUMS.asc'
-  $cle = Join-Path $travail 'cle.asc'
+  $signature = Join-Path $work 'SHA256SUMS.asc'
+  $key = Join-Path $work 'key.asc'
   try {
     Invoke-WebRequest "$base/SHA256SUMS.asc" -OutFile $signature -UseBasicParsing
-    Invoke-WebRequest "$base/bonk-release-key.asc" -OutFile $cle -UseBasicParsing
+    Invoke-WebRequest "$base/bonk-release-key.asc" -OutFile $key -UseBasicParsing
   } catch {
     Write-Warning "Bonk $version has no signature of SHA256SUMS: the signature was not checked."
     return
   }
-  $gnupg = Join-Path $travail 'gnupg'
+  $gnupg = Join-Path $work 'gnupg'
   New-Item -ItemType Directory -Path $gnupg | Out-Null
-  $msys = [bool]((Invoke-Outil gpg @('--version')).Sortie | Where-Object { $_ -match '^Home: /' })
-  $dossier = ConvertTo-CheminGpg $gnupg $msys
-  $import = Invoke-Outil gpg @('--homedir', $dossier, '--batch', '--import', (ConvertTo-CheminGpg $cle $msys))
-  $etat = Invoke-Outil gpg @('--homedir', $dossier, '--batch', '--status-fd', '1', '--verify',
-    (ConvertTo-CheminGpg $signature $msys), (ConvertTo-CheminGpg (Join-Path $travail 'SHA256SUMS') $msys))
-  Invoke-Outil gpgconf @('--homedir', $dossier, '--kill', 'all') | Out-Null
+  $msys = [bool]((Invoke-Tool gpg @('--version')).Output | Where-Object { $_ -match '^Home: /' })
+  $homedir = ConvertTo-GpgPath $gnupg $msys
+  $import = Invoke-Tool gpg @('--homedir', $homedir, '--batch', '--import', (ConvertTo-GpgPath $key $msys))
+  $status = Invoke-Tool gpg @('--homedir', $homedir, '--batch', '--status-fd', '1', '--verify',
+    (ConvertTo-GpgPath $signature $msys), (ConvertTo-GpgPath (Join-Path $work 'SHA256SUMS') $msys))
+  Invoke-Tool gpgconf @('--homedir', $homedir, '--kill', 'all') | Out-Null
   # VALIDSIG ends with the fingerprint of the primary key that made the signature.
-  if (-not ($etat.Sortie | Where-Object { $_ -match "^\[GNUPG:\] VALIDSIG .* $cleRelease$" })) {
-    $gpg = ($import.Sortie + $etat.Sortie) -join "`n"
-    throw "SHA256SUMS of Bonk $version is not signed by the Bonk release key $cleRelease. gpg:`n$gpg"
+  if (-not ($status.Output | Where-Object { $_ -match "^\[GNUPG:\] VALIDSIG .* $releaseKey$" })) {
+    $gpg = ($import.Output + $status.Output) -join "`n"
+    throw "SHA256SUMS of Bonk $version is not signed by the Bonk release key $releaseKey. gpg:`n$gpg"
   }
-  Write-Output "SHA256SUMS signed by the Bonk release key $cleRelease."
+  Write-Output "SHA256SUMS signed by the Bonk release key $releaseKey."
 }
 
-function Test-AttestationCosign([string]$travail, [string]$archive, [string]$version) {
-  $empreinte = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+function Test-CosignAttestation([string]$work, [string]$archive, [string]$version) {
+  $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
   # Without a token the API allows 60 requests an hour per address, shared behind a NAT.
-  $entetes = @{}
-  if ($env:GITHUB_TOKEN) { $entetes['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
+  $headers = @{}
+  if ($env:GITHUB_TOKEN) { $headers['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
   try {
-    $reponse = Invoke-RestMethod "https://api.github.com/repos/$depot/attestations/sha256:$empreinte" -Headers $entetes
+    $response = Invoke-RestMethod "https://api.github.com/repos/$repo/attestations/sha256:$hash" -Headers $headers
   } catch {
     # 404: GitHub holds no attestation for this content.
     if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { return $false }
     throw "the attestations of $(Split-Path $archive -Leaf) could not be read from api.github.com: try again later, set GITHUB_TOKEN, or sign in with gh auth login. $($_.Exception.Message)"
   }
-  $identite = "https://github.com/$depot/.github/workflows/binaires.yml@refs/tags/v$version"
-  $bundle = Join-Path $travail 'bundle.json'
-  foreach ($attestation in $reponse.attestations) {
+  $identity = "https://github.com/$repo/.github/workflows/$(Get-ReleaseWorkflow $version)@refs/tags/v$version"
+  $bundle = Join-Path $work 'bundle.json'
+  foreach ($attestation in $response.attestations) {
     [IO.File]::WriteAllText($bundle, ($attestation.bundle | ConvertTo-Json -Depth 100 -Compress))
-    $resultat = Invoke-Outil cosign @('verify-blob-attestation', '--bundle', $bundle, '--new-bundle-format',
-      '--certificate-identity', $identite, '--certificate-oidc-issuer', $emetteur,
+    $result = Invoke-Tool cosign @('verify-blob-attestation', '--bundle', $bundle, '--new-bundle-format',
+      '--certificate-identity', $identity, '--certificate-oidc-issuer', $issuer,
       '--type', 'https://slsa.dev/provenance/v1', $archive)
-    if ($resultat.Code -eq 0) { return $true }
+    if ($result.Code -eq 0) { return $true }
   }
   $false
 }
 
-function Confirm-Provenance([string]$travail, [string]$archive, [string]$version) {
-  $nom = Split-Path $archive -Leaf
-  $refus = "$nom has no provenance attestation from the release workflow of Bonk $version."
-  if ((Test-Outil gh) -and (Invoke-Outil gh @('auth', 'status')).Code -eq 0) {
-    $resultat = Invoke-Outil gh @('attestation', 'verify', $archive, '--repo', $depot,
-      '--signer-workflow', "$depot/.github/workflows/binaires.yml", '--source-ref', "refs/tags/v$version")
-    if ($resultat.Code -ne 0) { throw $refus }
-  } elseif (Test-Outil cosign) {
-    if (-not (Test-AttestationCosign $travail $archive $version)) { throw $refus }
+function Confirm-Provenance([string]$work, [string]$archive, [string]$version) {
+  $name = Split-Path $archive -Leaf
+  $refusal = "$name has no provenance attestation from the release workflow of Bonk $version."
+  if ((Test-Tool gh) -and (Invoke-Tool gh @('auth', 'status')).Code -eq 0) {
+    $result = Invoke-Tool gh @('attestation', 'verify', $archive, '--repo', $repo,
+      '--signer-workflow', "$repo/.github/workflows/$(Get-ReleaseWorkflow $version)", '--source-ref', "refs/tags/v$version")
+    if ($result.Code -ne 0) { throw $refusal }
+  } elseif (Test-Tool cosign) {
+    if (-not (Test-CosignAttestation $work $archive $version)) { throw $refusal }
   } else {
-    Write-Warning "neither gh signed in (gh auth login) nor cosign is installed: the provenance of $nom was not checked, only its SHA-256. By hand: gh attestation verify $nom --repo $depot"
+    Write-Warning "neither gh signed in (gh auth login) nor cosign is installed: the provenance of $name was not checked, only its SHA-256. By hand: gh attestation verify $name --repo $repo"
     return
   }
-  Write-Output "$nom built by the release workflow of $depot at v$version."
+  Write-Output "$name built by the release workflow of $repo at v$version."
 }
 
-$cible = switch ($env:PROCESSOR_ARCHITECTURE) {
+$target = switch ($env:PROCESSOR_ARCHITECTURE) {
   'AMD64' { 'windows-x86_64' }
   'ARM64' { 'windows-aarch64' }
   'x86' { 'windows-i686' }
   default { throw "Unsupported system: $env:PROCESSOR_ARCHITECTURE" }
 }
 $version = (Invoke-RestMethod https://packages.bonk-os.app/version.txt).Trim()
-$dossier = "bonk-cli-$version-$cible"
+$folder = "bonk-cli-$version-$target"
 # The release files, through a counted redirect to GitHub.
 $base = if ($env:BONK_RELEASE_URL) { $env:BONK_RELEASE_URL } else { "https://packages.bonk-os.app/dl/script/v$version" }
-$travail = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
-New-Item -ItemType Directory -Path $travail | Out-Null
+$work = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+New-Item -ItemType Directory -Path $work | Out-Null
 try {
   # GitHub serves this file as binary: its direct answer would be bytes, never text.
-  $empreintes = Join-Path $travail 'SHA256SUMS'
-  Invoke-WebRequest "$base/SHA256SUMS" -OutFile $empreintes -UseBasicParsing
-  Confirm-Signature $travail $base $version
-  $ligne = Get-Content $empreintes | Where-Object { $_ -match "\s\*?$([regex]::Escape("$dossier.zip"))\s*$" }
-  if (-not $ligne) { throw "Bonk $version has no build for $cible." }
-  $attendue = ($ligne -split '\s+')[0]
-  $archive = Join-Path $travail "$dossier.zip"
-  Invoke-WebRequest "$base/$dossier.zip" -OutFile $archive -UseBasicParsing
-  if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $attendue.ToUpper()) { throw "$dossier.zip does not match its SHA-256 in SHA256SUMS." }
-  Confirm-Provenance $travail $archive $version
-  Expand-Archive $archive -DestinationPath $travail
+  $sums = Join-Path $work 'SHA256SUMS'
+  Invoke-WebRequest "$base/SHA256SUMS" -OutFile $sums -UseBasicParsing
+  Confirm-Signature $work $base $version
+  $line = Get-Content $sums | Where-Object { $_ -match "\s\*?$([regex]::Escape("$folder.zip"))\s*$" }
+  if (-not $line) { throw "Bonk $version has no build for $target." }
+  $expected = ($line -split '\s+')[0]
+  $archive = Join-Path $work "$folder.zip"
+  Invoke-WebRequest "$base/$folder.zip" -OutFile $archive -UseBasicParsing
+  if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected.ToUpper()) { throw "$folder.zip does not match its SHA-256 in SHA256SUMS." }
+  Confirm-Provenance $work $archive $version
+  Expand-Archive $archive -DestinationPath $work
   $destination = Join-Path $env:LOCALAPPDATA 'Programs\Bonk'
   New-Item -ItemType Directory -Force -Path $destination | Out-Null
-  Copy-Item (Join-Path $travail "$dossier\bonk.exe") $destination -Force
+  Copy-Item (Join-Path $work "$folder\bonk.exe") $destination -Force
 } finally {
-  Remove-Item $travail -Recurse -Force
+  Remove-Item $work -Recurse -Force
 }
-$chemins = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (($chemins -split ';') -notcontains $destination) {
-  $nouveaux = if ($chemins) { "$chemins;$destination" } else { $destination }
-  [Environment]::SetEnvironmentVariable('Path', $nouveaux, 'User')
+$paths = [Environment]::GetEnvironmentVariable('Path', 'User')
+if (($paths -split ';') -notcontains $destination) {
+  $updated = if ($paths) { "$paths;$destination" } else { $destination }
+  [Environment]::SetEnvironmentVariable('Path', $updated, 'User')
   Write-Output "$destination added to the user PATH; terminals opened before need restarting."
 }
 # Run through iex, the script shares the user's session: bonk works there at once.

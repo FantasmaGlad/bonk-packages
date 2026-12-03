@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: release-locale.py <port> <release URL> <override directory> [missing file...]
+"""Usage: local-release.py <port> <release URL> <override directory> [missing file...]
 
 Serves the files of the override directory, answers 404 for the missing ones and
 redirects every other request to the release.
@@ -8,25 +8,25 @@ import http.server
 import sys
 from pathlib import Path
 
-PORT, RELEASE, REMPLACEMENTS = int(sys.argv[1]), sys.argv[2].rstrip("/"), Path(sys.argv[3])
-ABSENTS = set(sys.argv[4:])
+PORT, RELEASE, OVERRIDES = int(sys.argv[1]), sys.argv[2].rstrip("/"), Path(sys.argv[3])
+MISSING = set(sys.argv[4:])
 
 
 class Release(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        nom = self.path.rsplit("/", 1)[-1]
-        fichier = REMPLACEMENTS / nom
-        if nom in ABSENTS:
+        name = self.path.rsplit("/", 1)[-1]
+        path = OVERRIDES / name
+        if name in MISSING:
             self.send_error(404)
-        elif fichier.is_file():
-            contenu = fichier.read_bytes()
+        elif path.is_file():
+            content = path.read_bytes()
             self.send_response(200)
-            self.send_header("Content-Length", str(len(contenu)))
+            self.send_header("Content-Length", str(len(content)))
             self.end_headers()
-            self.wfile.write(contenu)
+            self.wfile.write(content)
         else:
             self.send_response(302)
-            self.send_header("Location", f"{RELEASE}/{nom}")
+            self.send_header("Location", f"{RELEASE}/{name}")
             self.end_headers()
 
     def log_message(self, *_):
