@@ -1,25 +1,25 @@
-name: compteurs
+name: counters
 
 on:
   schedule:
     - cron: "23 2 * * *"
   pull_request:
     paths:
-      - "scripts/compteurs.py"
-      - "scripts/test_compteurs.py"
-      - ".github/workflows/compteurs.yml"
+      - "scripts/counters.py"
+      - "scripts/test_counters.py"
+      - ".github/workflows/counters.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: compteurs
+  group: counters
   cancel-in-progress: false
 
 jobs:
-  compter:
-    name: compter
+  count:
+    name: count
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -29,11 +29,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Essais
+      - name: Tests
         working-directory: scripts
-        run: python3 -m unittest -q test_compteurs
+        run: python3 -m unittest -q test_counters
       # Its own branch: the daily commit never goes through main, its review and its checks.
-      - name: Compter les jours finis et écrire sur la branche compteurs
+      - name: Count the finished days and write them to the counters branch
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,25 +44,25 @@ jobs:
           BONK_REPOSITORY: ${{ github.repository_owner }}/Bonk
         run: |
           gh auth setup-git
-          dossier=$(mktemp -d)
-          git -C "$dossier" init -q
-          git -C "$dossier" remote add origin "https://github.com/$REPO"
-          if git -C "$dossier" fetch -q --depth 1 origin compteurs; then
-            git -C "$dossier" checkout -q -b compteurs FETCH_HEAD
+          ledger=$(mktemp -d)
+          git -C "$ledger" init -q
+          git -C "$ledger" remote add origin "https://github.com/$REPO"
+          if git -C "$ledger" fetch -q --depth 1 origin counters; then
+            git -C "$ledger" checkout -q -b counters FETCH_HEAD
           else
-            git -C "$dossier" checkout -q --orphan compteurs
+            git -C "$ledger" checkout -q --orphan counters
           fi
-          python3 scripts/compteurs.py "$dossier"
-          git -C "$dossier" add -A
-          if git -C "$dossier" diff --cached --quiet; then
+          python3 scripts/counters.py "$ledger"
+          git -C "$ledger" add -A
+          if git -C "$ledger" diff --cached --quiet; then
             exit 0
           fi
-          git -C "$dossier" -c user.name="github-actions[bot]" \
+          git -C "$ledger" -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "chore(compteurs): relever les téléchargements de packages.bonk-os.app"
-          git -C "$dossier" push -q origin HEAD:compteurs
+            commit -q -m "chore(counters): record downloads of packages.bonk-os.app"
+          git -C "$ledger" push -q origin HEAD:counters
       # A push made with the workflow token starts no workflow: the copy to GitLab is asked for here.
-      - name: Copier vers GitLab
+      - name: Copy to GitLab
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
