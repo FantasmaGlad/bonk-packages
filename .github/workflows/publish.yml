@@ -1,4 +1,4 @@
-name: publier
+name: publish
 
 on:
   schedule:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: publier
+  group: publish
   cancel-in-progress: false
 
 jobs:
@@ -28,15 +28,15 @@ jobs:
       - name: Anything to publish
         id: decision
         env:
-          EVENEMENT: ${{ github.event_name }}
+          EVENT: ${{ github.event_name }}
         run: |
-          derniere=$(gh release view --repo FantasmaGlad/Bonk --json tagName --jq '.tagName | ltrimstr("v")')
-          publiee=$(curl -fsSL https://packages.bonk-os.app/version.txt || true)
-          if [ "$EVENEMENT" != schedule ] || [ "$derniere" != "$publiee" ]; then a_faire=true; else a_faire=false; fi
-          echo "publish=$a_faire" >> "$GITHUB_OUTPUT"
+          latest=$(gh release view --repo FantasmaGlad/Bonk --json tagName --jq '.tagName | ltrimstr("v")')
+          published=$(curl -fsSL https://packages.bonk-os.app/version.txt || true)
+          if [ "$EVENT" != schedule ] || [ "$latest" != "$published" ]; then publish=true; else publish=false; fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
-  construire:
-    name: construire
+  build:
+    name: build
     needs: decide
     if: needs.decide.outputs.publish == 'true'
     # The signing key lives in this environment, deployable from main only; pull requests use a throwaway key.
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Outils
+      - name: Tools
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev rpm createrepo-c gnupg zstd
@@ -65,40 +65,40 @@ jobs:
           pnpm test
           pnpm build
       # After the site build, so npm install scripts never run beside the key; pull requests use a throwaway key.
-      - name: Clé de signature
+      - name: Signing key
         env:
-          CLE: ${{ github.event_name != 'pull_request' && secrets.GPG_PRIVATE_KEY || '' }}
-          EMPREINTE: ${{ vars.GPG_KEY_ID }}
+          KEY: ${{ github.event_name != 'pull_request' && secrets.GPG_PRIVATE_KEY || '' }}
+          KEY_ID: ${{ vars.GPG_KEY_ID }}
           EVENT: ${{ github.event_name }}
         run: |
-          if [ -z "$CLE" ] && [ "$EVENT" != pull_request ]; then
+          if [ -z "$KEY" ] && [ "$EVENT" != pull_request ]; then
             echo "ERROR: GPG_PRIVATE_KEY missing from the packages environment; nothing is published" >&2
             exit 1
           fi
-          if [ -z "$CLE" ]; then
-            gpg --batch --passphrase '' --quick-generate-key "Essai <essai@invalid>" rsa2048 sign 1d
-            EMPREINTE=$(gpg --list-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+          if [ -z "$KEY" ]; then
+            gpg --batch --passphrase '' --quick-generate-key "Test <test@invalid>" rsa2048 sign 1d
+            KEY_ID=$(gpg --list-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
           else
-            printf '%s' "$CLE" | gpg --batch --import
+            printf '%s' "$KEY" | gpg --batch --import
           fi
-          echo "GPG_KEY_ID=$EMPREINTE" >> "$GITHUB_ENV"
-      - name: Construire les dépôts
-        run: bash scripts/construire.sh
+          echo "GPG_KEY_ID=$KEY_ID" >> "$GITHUB_ENV"
+      - name: Build the repositories
+        run: bash scripts/build.sh
       # Install from the built tree before publishing: a broken repository never reaches the public address.
-      - name: Installer avant de publier
+      - name: Install before publishing
         run: |
-          essai=$(mktemp -d)
-          cp -r site/. "$essai"
-          gpg --export "$GPG_KEY_ID" > "$essai/bonk.gpg"
-          gpg --armor --export "$GPG_KEY_ID" > "$essai/bonk.asc"
-          python3 -m http.server --bind 127.0.0.1 --directory "$essai" 8080 > /dev/null 2>&1 &
-          serveur=$!
-          trap 'kill "$serveur"' EXIT
+          tree=$(mktemp -d)
+          cp -r site/. "$tree"
+          gpg --export "$GPG_KEY_ID" > "$tree/bonk.gpg"
+          gpg --armor --export "$GPG_KEY_ID" > "$tree/bonk.asc"
+          python3 -m http.server --bind 127.0.0.1 --directory "$tree" 8080 > /dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
           for image in debian:13 ubuntu:24.04 fedora:latest opensuse/tumbleweed:latest archlinux:latest termux/termux-docker:x86_64; do
             echo "::group::$image"
             # Inline: the Termux image switches user and drops the container's environment.
             docker run --rm --network host --volume "$PWD/scripts:/s:ro" "$image" \
-              sh -c "BONK_DEPOT=http://127.0.0.1:8080 BONK_EMPREINTE=$GPG_KEY_ID sh /s/essai-installation.sh"
+              sh -c "BONK_REPO_URL=http://127.0.0.1:8080 BONK_KEY_ID=$GPG_KEY_ID sh /s/test-install.sh"
             echo "::endgroup::"
           done
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -109,7 +109,7 @@ jobs:
   publication:
     name: publication
     if: github.event_name != 'pull_request'
-    needs: construire
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -144,8 +144,8 @@ jobs:
                 gh api -X DELETE "repos/$GH_REPO/deployments/$id"
               done
 
-  installer:
-    name: installer (${{ matrix.image }})
+  install:
+    name: install (${{ matrix.image }})
     needs: publication
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -157,88 +157,88 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Installer depuis l'adresse publique
+      - name: Install from the public address
         env:
           IMAGE: ${{ matrix.image }}
-        run: docker run --rm --volume "$PWD/scripts:/s:ro" "$IMAGE" sh /s/essai-installation.sh
+        run: docker run --rm --volume "$PWD/scripts:/s:ro" "$IMAGE" sh /s/test-install.sh
 
   # The scripts of this tree, as a user runs them: a new terminal must find bonk. On a publishing run they wait
   # for the publication, since they read version.txt online.
   scripts:
-    name: script (${{ matrix.nom }})
-    needs: [construire, publication]
-    if: ${{ !cancelled() && needs.construire.result == 'success' && needs.publication.result != 'failure' }}
+    name: script (${{ matrix.name }})
+    needs: [build, publication]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.publication.result != 'failure' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { nom: crostini, os: ubuntu-24.04, image: "debian:13", coquille: bash }
-          - { nom: alpine, os: ubuntu-24.04, image: "alpine:3", coquille: sh }
-          - { nom: macos, os: macos-latest, coquille: zsh }
-          - { nom: windows, os: windows-2025 }
+          - { name: crostini, os: ubuntu-24.04, image: "debian:13", shell: bash }
+          - { name: alpine, os: ubuntu-24.04, image: "alpine:3", shell: sh }
+          - { name: macos, os: macos-latest, shell: zsh }
+          - { name: windows, os: windows-2025 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Linux, dans un conteneur
+      - name: Linux, in a container
         if: matrix.image
         env:
           IMAGE: ${{ matrix.image }}
-          COQUILLE: ${{ matrix.coquille }}
-        run: docker run --rm --volume "$PWD:/d:ro" "$IMAGE" sh /d/scripts/essai-script.sh "$COQUILLE" /d/public/install.sh
+          LOGIN_SHELL: ${{ matrix.shell }}
+        run: docker run --rm --volume "$PWD:/d:ro" "$IMAGE" sh /d/scripts/test-script.sh "$LOGIN_SHELL" /d/public/install.sh
       - name: macOS
         if: runner.os == 'macOS'
-        run: sh scripts/essai-script.sh zsh public/install.sh
+        run: sh scripts/test-script.sh zsh public/install.sh
       - name: Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           Invoke-Expression (Get-Content -Raw public\install.ps1)
-          $dossier = "$env:LOCALAPPDATA\Programs\Bonk"
-          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains $dossier) { throw 'bonk absent du PATH de l''utilisateur' }
+          $folder = "$env:LOCALAPPDATA\Programs\Bonk"
+          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains $folder) { throw 'bonk missing from the user PATH' }
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
           (Get-Command bonk).Source
           bonk --version
 
   # Each provenance tool on each system, with a substituted archive and a modified SHA256SUMS.
   verification:
-    name: verification (${{ matrix.nom }})
-    needs: [construire, publication]
-    if: ${{ !cancelled() && needs.construire.result == 'success' && needs.publication.result != 'failure' }}
+    name: verification (${{ matrix.name }})
+    needs: [build, publication]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.publication.result != 'failure' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { nom: linux-gh, os: ubuntu-24.04, outil: gh }
-          - { nom: linux-cosign, os: ubuntu-24.04, outil: cosign }
-          - { nom: macos-gh, os: macos-latest, outil: gh }
-          - { nom: macos-cosign, os: macos-latest, outil: cosign }
-          - { nom: windows-gh, os: windows-2025, outil: gh }
-          - { nom: windows-cosign, os: windows-2025, outil: cosign }
+          - { name: linux-gh, os: ubuntu-24.04, tool: gh }
+          - { name: linux-cosign, os: ubuntu-24.04, tool: cosign }
+          - { name: macos-gh, os: macos-latest, tool: gh }
+          - { name: macos-cosign, os: macos-latest, tool: cosign }
+          - { name: windows-gh, os: windows-2025, tool: gh }
+          - { name: windows-cosign, os: windows-2025, tool: cosign }
     env:
-      GH_TOKEN: ${{ matrix.outil == 'gh' && github.token || '' }}
-      GITHUB_TOKEN: ${{ matrix.outil == 'cosign' && github.token || '' }}
+      GH_TOKEN: ${{ matrix.tool == 'gh' && github.token || '' }}
+      GITHUB_TOKEN: ${{ matrix.tool == 'cosign' && github.token || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: matrix.outil == 'cosign'
+      - if: matrix.tool == 'cosign'
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
       # gh would take GITHUB_TOKEN and win over cosign: a gh that is never signed in hides it.
-      - name: gh masqué
-        if: matrix.outil == 'cosign'
+      - name: Hide gh
+        if: matrix.tool == 'cosign'
         shell: bash
         run: |
-          masque="$RUNNER_TEMP/masque"
-          mkdir -p "$masque"
-          printf '#!/bin/sh\nexit 1\n' > "$masque/gh"
-          printf '@exit /b 1\r\n' > "$masque/gh.cmd"
-          chmod +x "$masque/gh"
-          echo "$masque" >> "$GITHUB_PATH"
+          decoy="$RUNNER_TEMP/decoy"
+          mkdir -p "$decoy"
+          printf '#!/bin/sh\nexit 1\n' > "$decoy/gh"
+          printf '@exit /b 1\r\n' > "$decoy/gh.cmd"
+          chmod +x "$decoy/gh"
+          echo "$decoy" >> "$GITHUB_PATH"
       - name: gpg, macOS
         if: runner.os == 'macOS'
         run: command -v gpg || brew install gnupg
@@ -247,19 +247,19 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $outils = "$env:ProgramFiles\Git\usr\bin"
-          & "$outils\gpg.exe" --version
-          Add-Content $env:GITHUB_PATH $outils
+          $tools = "$env:ProgramFiles\Git\usr\bin"
+          & "$tools\gpg.exe" --version
+          Add-Content $env:GITHUB_PATH $tools
       - name: install.sh
         if: runner.os != 'Windows'
-        run: sh scripts/essai-verification.sh public/install.sh
+        run: sh scripts/test-verification.sh public/install.sh
       - name: install.ps1
         if: runner.os == 'Windows'
         shell: pwsh
-        run: scripts/essai-verification.ps1 public/install.ps1
+        run: scripts/test-verification.ps1 public/install.ps1
 
-  installer-windows:
-    name: installer (windows)
+  install-windows:
+    name: install (windows)
     needs: publication
     runs-on: windows-2025
     timeout-minutes: 15

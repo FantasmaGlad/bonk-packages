@@ -1,0 +1,72 @@
+#!/bin/sh
+# Usage: test-verification.sh <install.sh>
+# Needs gpg and a provenance tool (gh signed in, or cosign with jq): the genuine release installs with both
+# checks passed, a substituted archive and a modified SHA256SUMS are refused.
+set -eu
+script=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+here=$(cd "$(dirname "$0")" && pwd)
+version=$(curl -fsSL https://packages.bonk-os.app/version.txt)
+release="https://github.com/FantasmaGlad/Bonk/releases/download/v$version"
+mirror="https://gitlab.com/api/v4/projects/89566133/packages/generic/bonk/$version"
+work=$(mktemp -d)
+server=
+stop_server() { if [ -n "$server" ]; then kill "$server" 2> /dev/null || true; fi; }
+trap 'stop_server; rm -rf "$work"' EXIT
+
+install_from() {
+  overrides=$1
+  shift
+  stop_server
+  python3 "$here/local-release.py" 8089 "$release" "$overrides" "$@" &
+  server=$!
+  sleep 1
+  home=$(mktemp -d "$work/home.XXXXXX")
+  HOME=$home BONK_INSTALL_DIR=$home/bin BONK_RELEASE_URL=http://127.0.0.1:8089 SHELL=/bin/sh \
+    sh "$script" > "$work/output" 2>&1
+}
+
+assert_output() {
+  if ! grep -qF "$1" "$work/output"; then
+    cat "$work/output" >&2
+    echo "ERROR: \"$1\" missing from the output of $2" >&2
+    exit 1
+  fi
+}
+
+# The signature of releases published before it was joined on GitHub lives on the GitLab mirror.
+mkdir "$work/genuine"
+curl -fsSL "$release/SHA256SUMS" -o "$work/genuine/SHA256SUMS"
+for f in SHA256SUMS.asc bonk-release-key.asc; do
+  curl -fsSL "$release/$f" -o "$work/genuine/$f" 2> /dev/null || curl -fsSL "$mirror/$f" -o "$work/genuine/$f"
+done
+
+install_from "$work/genuine" || { cat "$work/output" >&2; echo "ERROR: the genuine release is refused" >&2; exit 1; }
+assert_output "signed by the Bonk release key" "the genuine release"
+assert_output "built by the release workflow" "the genuine release"
+archive=$(sed -n 's/^\(bonk-cli-[^ ]*\.tar\.gz\) built by .*/\1/p' "$work/output")
+echo "OK genuine release: signature and provenance of $archive checked"
+
+mkdir "$work/archive"
+curl -fsSL "$release/$archive" -o "$work/archive/$archive"
+printf 'x' >> "$work/archive/$archive"
+if command -v sha256sum > /dev/null; then sum="sha256sum"; else sum="shasum -a 256"; fi
+(cd "$work/archive" && $sum "$archive") > "$work/archive/SHA256SUMS"
+if install_from "$work/archive" SHA256SUMS.asc; then
+  cat "$work/output" >&2
+  echo "ERROR: substituted archive installed" >&2
+  exit 1
+fi
+assert_output "has no provenance attestation" "the substituted archive"
+echo "OK substituted archive, recomputed SHA256SUMS: refused"
+
+mkdir "$work/sums"
+cp "$work/genuine/SHA256SUMS.asc" "$work/genuine/bonk-release-key.asc" "$work/sums/"
+awk 'NR == 1 { $0 = (substr($0, 1, 1) == "0" ? "1" : "0") substr($0, 2) } { print }' "$work/genuine/SHA256SUMS" \
+  > "$work/sums/SHA256SUMS"
+if install_from "$work/sums"; then
+  cat "$work/output" >&2
+  echo "ERROR: modified SHA256SUMS accepted" >&2
+  exit 1
+fi
+assert_output "is not signed by the Bonk release key" "the modified SHA256SUMS"
+echo "OK modified SHA256SUMS under a genuine signature: refused"

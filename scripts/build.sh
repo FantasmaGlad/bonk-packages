@@ -1,31 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DEPOT=FantasmaGlad/Bonk
+REPO=FantasmaGlad/Bonk
 SITE=$PWD/site
-ENTREE=$PWD/entree
-rm -rf "$SITE" "$ENTREE"
-mkdir -p "$ENTREE" "$SITE"
+INPUT=$PWD/input
+rm -rf "$SITE" "$INPUT"
+mkdir -p "$INPUT" "$SITE"
 cp -r public/. "$SITE/"
 cp -r web/dist/. "$SITE/"
 
-mapfile -t TAGS < <(gh release list --repo "$DEPOT" --limit 10 --exclude-drafts --exclude-pre-releases \
+mapfile -t TAGS < <(gh release list --repo "$REPO" --limit 10 --exclude-drafts --exclude-pre-releases \
   --json tagName --jq '.[].tagName' | head -n 2)
-[ "${#TAGS[@]}" -gt 0 ] || { echo "aucune release publiée"; exit 1; }
+[ "${#TAGS[@]}" -gt 0 ] || { echo "no published release"; exit 1; }
 echo "${TAGS[0]#v}" > "$SITE/version.txt"
-python3 scripts/liens.py "${TAGS[0]}" "$SITE"
+python3 scripts/links.py "${TAGS[0]}" "$SITE"
 
 for tag in "${TAGS[@]}"; do
-  dossier="$ENTREE/$tag"
-  mkdir -p "$dossier"
-  gh release download "$tag" --repo "$DEPOT" --dir "$dossier" \
+  folder="$INPUT/$tag"
+  mkdir -p "$folder"
+  gh release download "$tag" --repo "$REPO" --dir "$folder" \
     --pattern '*.deb' --pattern '*.rpm' --pattern '*.pkg.tar.zst' --pattern 'bonk-cli-*-android-*.tar.gz' \
     --pattern SHA256SUMS
-  (cd "$dossier" && sha256sum --ignore-missing --check --quiet SHA256SUMS && mv SHA256SUMS "$ENTREE/$tag.sums")
+  (cd "$folder" && sha256sum --ignore-missing --check --quiet SHA256SUMS && mv SHA256SUMS "$INPUT/$tag.sums")
 done
 
 mkdir -p "$SITE/debian/pool"
-find "$ENTREE" -name '*.deb' -exec cp -t "$SITE/debian/pool" {} +
+find "$INPUT" -name '*.deb' -exec cp -t "$SITE/debian/pool" {} +
 (
   cd "$SITE/debian"
   for arch in amd64 arm64 i386; do
@@ -47,7 +47,7 @@ find "$ENTREE" -name '*.deb' -exec cp -t "$SITE/debian/pool" {} +
 
 for arch in x86_64 aarch64; do
   mkdir -p "$SITE/rpm/$arch"
-  find "$ENTREE" -name "*.$arch.rpm" -exec cp -t "$SITE/rpm/$arch" {} +
+  find "$INPUT" -name "*.$arch.rpm" -exec cp -t "$SITE/rpm/$arch" {} +
   rpmsign --define "_gpg_name $GPG_KEY_ID" --define "__gpg /usr/bin/gpg" --addsign "$SITE/rpm/$arch"/*.rpm
   createrepo_c --quiet "$SITE/rpm/$arch"
   gpg --batch --yes --local-user "$GPG_KEY_ID" --armor --detach-sign \
@@ -67,10 +67,10 @@ REPO
 
 # Pages does not serve symlinks: real files.
 mkdir -p "$SITE/arch/x86_64"
-find "$ENTREE" -name '*.pkg.tar.zst' -exec cp -t "$SITE/arch/x86_64" {} +
+find "$INPUT" -name '*.pkg.tar.zst' -exec cp -t "$SITE/arch/x86_64" {} +
 if compgen -G "$SITE/arch/x86_64/*.pkg.tar.zst" > /dev/null; then
-  docker run --rm --volume "$SITE/arch/x86_64:/depot" archlinux:latest sh -ec \
-    'cd /depot && repo-add --quiet bonk.db.tar.gz ./*.pkg.tar.zst && chown -R '"$(id -u):$(id -g)"' /depot'
+  docker run --rm --volume "$SITE/arch/x86_64:/repo" archlinux:latest sh -ec \
+    'cd /repo && repo-add --quiet bonk.db.tar.gz ./*.pkg.tar.zst && chown -R '"$(id -u):$(id -g)"' /repo'
   (
     cd "$SITE/arch/x86_64"
     rm -f bonk.db bonk.files
@@ -82,14 +82,14 @@ if compgen -G "$SITE/arch/x86_64/*.pkg.tar.zst" > /dev/null; then
   )
 fi
 
-bash scripts/termux.sh "$ENTREE" "$SITE"
+bash scripts/termux.sh "$INPUT" "$SITE"
 
 # The manifest is attached right after the release is published: briefly missing, harmless.
 mkdir -p "$SITE/scoop"
-gh release download "${TAGS[0]}" --repo "$DEPOT" --dir "$SITE/scoop" --pattern bonk.json || echo "manifeste Scoop pas encore joint"
+gh release download "${TAGS[0]}" --repo "$REPO" --dir "$SITE/scoop" --pattern bonk.json || echo "Scoop manifest not attached yet"
 
 # The windowless build has no manifest on the release: it is derived from the hashes.
-python3 scripts/scoop-cli.py "$ENTREE/${TAGS[0]}.sums" "${TAGS[0]#v}" > "$SITE/scoop/bonk-cli.json"
+python3 scripts/scoop-cli.py "$INPUT/${TAGS[0]}.sums" "${TAGS[0]#v}" > "$SITE/scoop/bonk-cli.json"
 
 touch "$SITE/.nojekyll"
 echo packages.bonk-os.app > "$SITE/CNAME"
