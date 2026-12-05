@@ -35,24 +35,4 @@ CONTROL
   dpkg-deb --root-owner-group -Zxz --build "$root" "$REPO/pool/bonk_${version}_$arch.deb" > /dev/null
 done
 
-(
-  cd "$REPO"
-  for arch in aarch64 x86_64; do
-    mkdir -p "dists/stable/main/binary-$arch"
-    dpkg-scanpackages --multiversion --arch "$arch" pool /dev/null > "dists/stable/main/binary-$arch/Packages"
-    gzip -9kn "dists/stable/main/binary-$arch/Packages"
-  done
-  apt-ftparchive \
-    -o APT::FTPArchive::Release::Origin=Bonk \
-    -o APT::FTPArchive::Release::Label=Bonk \
-    -o APT::FTPArchive::Release::Suite=stable \
-    -o APT::FTPArchive::Release::Codename=stable \
-    -o APT::FTPArchive::Release::Components=main \
-    -o "APT::FTPArchive::Release::Architectures=aarch64 x86_64" \
-    release dists/stable > "$work/Release"
-  mv "$work/Release" dists/stable/Release
-  if [ -n "${GPG_KEY_ID:-}" ]; then
-    gpg --batch --yes --local-user "$GPG_KEY_ID" --clearsign -o dists/stable/InRelease dists/stable/Release
-    gpg --batch --yes --local-user "$GPG_KEY_ID" --armor --detach-sign -o dists/stable/Release.gpg dists/stable/Release
-  fi
-)
+bash "$(dirname "$0")/apt-index.sh" "$REPO" aarch64 x86_64

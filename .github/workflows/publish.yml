@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       publish: ${{ steps.decision.outputs.publish }}
+      images: ${{ steps.images.outputs.list }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -34,6 +35,11 @@ jobs:
           published=$(curl -fsSL https://packages.bonk-os.app/version.txt || true)
           if [ "$EVENT" != schedule ] || [ "$latest" != "$published" ]; then publish=true; else publish=false; fi
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      # Every system the repositories are installed on, before and after publishing.
+      - name: Install images
+        id: images
+        run: |
+          echo 'list=["debian:13", "ubuntu:24.04", "fedora:latest", "opensuse/tumbleweed:latest", "archlinux:latest", "termux/termux-docker:x86_64"]' >> "$GITHUB_OUTPUT"
 
   build:
     name: build
@@ -86,6 +92,8 @@ jobs:
         run: bash scripts/build.sh
       # Install from the built tree before publishing: a broken repository never reaches the public address.
       - name: Install before publishing
+        env:
+          IMAGES: ${{ needs.decide.outputs.images }}
         run: |
           tree=$(mktemp -d)
           cp -r site/. "$tree"
@@ -94,7 +102,7 @@ jobs:
           python3 -m http.server --bind 127.0.0.1 --directory "$tree" 8080 > /dev/null 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
-          for image in debian:13 ubuntu:24.04 fedora:latest opensuse/tumbleweed:latest archlinux:latest termux/termux-docker:x86_64; do
+          for image in $(jq -r '.[]' <<< "$IMAGES"); do
             echo "::group::$image"
             # Inline: the Termux image switches user and drops the container's environment.
             docker run --rm --network host --volume "$PWD/scripts:/s:ro" "$image" \
@@ -146,13 +154,13 @@ jobs:
 
   install:
     name: install (${{ matrix.image }})
-    needs: publication
+    needs: [decide, publication]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        image: ["debian:13", "ubuntu:24.04", "fedora:latest", "opensuse/tumbleweed:latest", "archlinux:latest", "termux/termux-docker:x86_64"]
+        image: ${{ fromJSON(needs.decide.outputs.images) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

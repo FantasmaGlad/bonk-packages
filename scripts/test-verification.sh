@@ -33,7 +33,7 @@ assert_output() {
   fi
 }
 
-# The signature of releases published before it was joined on GitHub lives on the GitLab mirror.
+# Releases whose signature GitHub lacks serve it from the GitLab mirror.
 mkdir "$work/genuine"
 curl -fsSL "$release/SHA256SUMS" -o "$work/genuine/SHA256SUMS"
 for f in SHA256SUMS.asc bonk-release-key.asc; do

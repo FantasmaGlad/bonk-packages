@@ -29,7 +29,7 @@ function Assert-Output($case, [string]$expected, [string]$name) {
 }
 
 try {
-  # The signature of releases published before it was joined on GitHub lives on the GitLab mirror.
+  # Releases whose signature GitHub lacks serve it from the GitLab mirror.
   $genuine = New-Item -ItemType Directory -Path (Join-Path $work 'genuine')
   Invoke-WebRequest "$release/SHA256SUMS" -OutFile "$genuine\SHA256SUMS" -UseBasicParsing
   foreach ($f in 'SHA256SUMS.asc', 'bonk-release-key.asc') {

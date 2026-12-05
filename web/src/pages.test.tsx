@@ -20,9 +20,10 @@ it("gives both languages, the key fingerprint and the commands of each package m
   expect(html[1]).toContain('lang="fr"');
 });
 
-it("garde le style hors de la page et ne charge que le bouton copier", () => {
+it("keeps styles out of the page and loads only the copy button", () => {
   for (const page of html) {
     expect(page).toContain('href="/site.css"');
+    expect(page).toContain('href="/copy.css"');
     expect(page).not.toContain("<style");
     expect(page.match(/<script[^>]*>/g)).toEqual(['<script src="/copy.js" defer="">']);
   }
