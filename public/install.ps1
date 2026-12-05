@@ -7,7 +7,7 @@ $issuer = 'https://token.actions.githubusercontent.com'
 
 function Test-Tool([string]$name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 
-# Releases up to 0.1.7 were built by the same workflow under its former name.
+# Releases up to 0.1.7 carry the workflow name binaires.yml in their attestations.
 function Get-ReleaseWorkflow([string]$version) {
   if ([version]($version -replace '-.*$', '') -le [version]'0.1.7') { 'binaires.yml' } else { 'binaries.yml' }
 }
