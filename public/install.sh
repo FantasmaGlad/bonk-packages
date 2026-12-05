@@ -12,7 +12,7 @@ sha256() {
   if command -v sha256sum > /dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d ' ' -f 1
 }
 
-# Releases up to 0.1.7 were built by the same workflow under its former name.
+# Releases up to 0.1.7 carry the workflow name binaires.yml in their attestations.
 release_workflow() {
   echo "$version" | awk -F. '{ print ($1 == 0 && ($2 < 1 || ($2 == 1 && $3 + 0 <= 7))) ? "binaires.yml" : "binaries.yml" }'
 }
@@ -87,7 +87,7 @@ check_provenance() {
 }
 
 # Termux: Bonk's package repository, so that pkg upgrade keeps it current.
-if [ -n "${TERMUX_VERSION:-}" ] || [ "$(uname -o 2>/dev/null)" = Android ]; then
+install_termux() {
   mkdir -p "$PREFIX/etc/apt/trusted.gpg.d" "$PREFIX/etc/apt/sources.list.d"
   curl -fsSL https://packages.bonk-os.app/bonk.asc -o "$PREFIX/etc/apt/trusted.gpg.d/bonk.asc"
   echo "deb https://packages.bonk-os.app/termux stable main" > "$PREFIX/etc/apt/sources.list.d/bonk.list"
@@ -96,50 +96,65 @@ if [ -n "${TERMUX_VERSION:-}" ] || [ "$(uname -o 2>/dev/null)" = Android ]; then
   echo "Drives are reached through termux-usb (Termux:API). List them, then run Bonk with the path given:"
   echo "  termux-usb -l"
   echo "  termux-usb -r -E -e 'bonk list' /dev/bus/usb/001/002"
-  exit 0
-fi
-system=$(uname -s)
-INSTALL_DIR="${BONK_INSTALL_DIR:-$HOME/.local/bin}"
-case "$system-$(uname -m)" in
-  Linux-x86_64) target=linux-x86_64 ;;
-  Linux-aarch64 | Linux-arm64) target=linux-aarch64 ;;
-  Linux-i686) target=linux-i686 ;;
-  Darwin-x86_64) target=macos-x86_64 ;;
-  Darwin-arm64) target=macos-aarch64 ;;
-  *) echo "Unsupported system: $system $(uname -m)" >&2; exit 1 ;;
-esac
-version=$(curl -fsSL https://packages.bonk-os.app/version.txt)
-# The release files, through a counted redirect to GitHub.
-base="${BONK_RELEASE_URL:-https://packages.bonk-os.app/dl/script/v$version}"
-work=$(mktemp -d)
+}
+
+target_of() {
+  case "$system-$(uname -m)" in
+    Linux-x86_64) echo linux-x86_64 ;;
+    Linux-aarch64 | Linux-arm64) echo linux-aarch64 ;;
+    Linux-i686) echo linux-i686 ;;
+    Darwin-x86_64) echo macos-x86_64 ;;
+    Darwin-arm64) echo macos-aarch64 ;;
+    *) echo "Unsupported system: $system $(uname -m)" >&2; exit 1 ;;
+  esac
+}
+
 clean_up() {
   if [ -d "$work/gnupg" ]; then gpgconf --homedir "$work/gnupg" --kill all 2> /dev/null || true; fi
   rm -rf "$work"
 }
+
+install_archive() {
+  curl -fsSL "$base/SHA256SUMS" -o "$work/SHA256SUMS"
+  check_signature
+  archive="bonk-cli-$version-$target.tar.gz"
+  expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$work/SHA256SUMS")
+  [ -n "$expected" ] || fail "Bonk $version has no build for $target."
+  curl -fsSL "$base/$archive" -o "$work/$archive"
+  [ "$(sha256 "$work/$archive")" = "$expected" ] || fail "$archive does not match its SHA-256 in SHA256SUMS."
+  check_provenance "$work/$archive"
+  tar -xzf "$work/$archive" -C "$work"
+  mkdir -p "$INSTALL_DIR"
+  install -m 755 "$work"/bonk-*/bonk "$INSTALL_DIR/bonk"
+  "$INSTALL_DIR/bonk" --version
+}
+
+# macOS and many distributions leave ~/.local/bin out of a new terminal's PATH.
+add_to_path() {
+  case ":$PATH:" in
+    *":$INSTALL_DIR:"*) return ;;
+  esac
+  case "${SHELL:-}" in
+    */zsh) profile="$HOME/.zshrc" ;;
+    */bash) if [ "$system" = Darwin ]; then profile="$HOME/.bash_profile"; else profile="$HOME/.bashrc"; fi ;;
+    *) profile="$HOME/.profile" ;;
+  esac
+  line="export PATH=\"$INSTALL_DIR:\$PATH\""
+  grep -qsxF "$line" "$profile" || printf '\n%s\n' "$line" >> "$profile"
+  echo "$INSTALL_DIR is in PATH from $profile: open a new terminal, or run: $line"
+}
+
+if [ -n "${TERMUX_VERSION:-}" ] || [ "$(uname -o 2>/dev/null)" = Android ]; then
+  install_termux
+  exit 0
+fi
+system=$(uname -s)
+INSTALL_DIR="${BONK_INSTALL_DIR:-$HOME/.local/bin}"
+target=$(target_of)
+version=$(curl -fsSL https://packages.bonk-os.app/version.txt)
+# The release files, through a counted redirect to GitHub.
+base="${BONK_RELEASE_URL:-https://packages.bonk-os.app/dl/script/v$version}"
+work=$(mktemp -d)
 trap clean_up EXIT
-curl -fsSL "$base/SHA256SUMS" -o "$work/SHA256SUMS"
-check_signature
-archive="bonk-cli-$version-$target.tar.gz"
-expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$work/SHA256SUMS")
-[ -n "$expected" ] || fail "Bonk $version has no build for $target."
-curl -fsSL "$base/$archive" -o "$work/$archive"
-[ "$(sha256 "$work/$archive")" = "$expected" ] || fail "$archive does not match its SHA-256 in SHA256SUMS."
-check_provenance "$work/$archive"
-tar -xzf "$work/$archive" -C "$work"
-mkdir -p "$INSTALL_DIR"
-install -m 755 "$work"/bonk-*/bonk "$INSTALL_DIR/bonk"
-"$INSTALL_DIR/bonk" --version
-case ":$PATH:" in
-  *":$INSTALL_DIR:"*) ;;
-  *)
-    # macOS and many distributions leave ~/.local/bin out of a new terminal's PATH.
-    case "${SHELL:-}" in
-      */zsh) profile="$HOME/.zshrc" ;;
-      */bash) if [ "$system" = Darwin ]; then profile="$HOME/.bash_profile"; else profile="$HOME/.bashrc"; fi ;;
-      *) profile="$HOME/.profile" ;;
-    esac
-    line="export PATH=\"$INSTALL_DIR:\$PATH\""
-    grep -qsxF "$line" "$profile" || printf '\n%s\n' "$line" >> "$profile"
-    echo "$INSTALL_DIR is in PATH from $profile: open a new terminal, or run: $line"
-    ;;
-esac
+install_archive
+add_to_path
