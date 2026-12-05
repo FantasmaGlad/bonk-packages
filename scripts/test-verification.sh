@@ -10,7 +10,13 @@ release="https://github.com/FantasmaGlad/Bonk/releases/download/v$version"
 mirror="https://gitlab.com/api/v4/projects/89566133/packages/generic/bonk/$version"
 work=$(mktemp -d)
 server=
-stop_server() { if [ -n "$server" ]; then kill "$server" 2> /dev/null || true; fi; }
+stop_server() {
+  if [ -n "$server" ]; then
+    kill "$server" 2> /dev/null || true
+    wait "$server" 2> /dev/null || true
+    server=
+  fi
+}
 trap 'stop_server; rm -rf "$work"' EXIT
 
 install_from() {
@@ -19,7 +25,19 @@ install_from() {
   stop_server
   python3 "$here/local-release.py" 8089 "$release" "$overrides" "$@" &
   server=$!
-  sleep 1
+  tries=0
+  until python3 -c 'import socket; socket.create_connection(("127.0.0.1", 8089), 1).close()' 2> /dev/null; do
+    if ! kill -0 "$server" 2> /dev/null; then
+      echo "ERROR: the local release server stopped" >&2
+      exit 1
+    fi
+    tries=$((tries + 1))
+    if [ "$tries" -ge 150 ]; then
+      echo "ERROR: the local release server does not listen on port 8089" >&2
+      exit 1
+    fi
+    sleep 0.2
+  done
   home=$(mktemp -d "$work/home.XXXXXX")
   HOME=$home BONK_INSTALL_DIR=$home/bin BONK_RELEASE_URL=http://127.0.0.1:8089 SHELL=/bin/sh \
     sh "$script" > "$work/output" 2>&1

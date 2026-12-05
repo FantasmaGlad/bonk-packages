@@ -11,16 +11,28 @@ $mirror = "https://gitlab.com/api/v4/projects/89566133/packages/generic/bonk/$ve
 $work = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory -Path $work | Out-Null
 
+function Wait-Server($server) {
+  for ($try = 0; $try -lt 150; $try++) {
+    if ($server.HasExited) { throw 'the local release server stopped' }
+    $client = [Net.Sockets.TcpClient]::new()
+    try { $client.Connect('127.0.0.1', 8089); return }
+    catch { Start-Sleep -Milliseconds 200 }
+    finally { $client.Dispose() }
+  }
+  throw 'the local release server does not listen on port 8089'
+}
+
 function Invoke-Case([string]$overrides, [string[]]$missing = @()) {
   $server = Start-Process python -ArgumentList (@("$PSScriptRoot\local-release.py", '8089', $release, $overrides) + $missing) -PassThru -NoNewWindow
-  Start-Sleep -Seconds 2
   try {
+    Wait-Server $server
     $env:BONK_RELEASE_URL = 'http://127.0.0.1:8089'
     $output = & pwsh -NoProfile -File $script *>&1 | Out-String
     [pscustomobject]@{ Code = $LASTEXITCODE; Output = $output }
   } finally {
     Remove-Item Env:BONK_RELEASE_URL
     Stop-Process $server -Force
+    $server.WaitForExit()
   }
 }
 
