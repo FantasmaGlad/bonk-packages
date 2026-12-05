@@ -21,24 +21,6 @@ a:hover { text-decoration-thickness: 2px; }
 code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; overflow-wrap: anywhere; }
 pre { position: relative; width: fit-content; max-width: 100%; margin: 0.3em 0 0.7em; padding: 0 2.2em 0 0; font-size: 0.88em; line-height: 1.45; }
 pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.copy {
-  position: absolute;
-  top: 0.05em;
-  right: 0;
-  display: inline-flex;
-  width: 1.5em;
-  height: 1.5em;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #666;
-  cursor: pointer;
-}
-.copy svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.copy:hover, .copy:focus-visible { color: #000; }
-.copy:focus-visible { outline: 2px solid #000; outline-offset: 1px; }
 footer { margin-top: 1.4em; font-size: 0.85em; }
 footer p { margin: 0; }
 @media (min-width: 901px) {
