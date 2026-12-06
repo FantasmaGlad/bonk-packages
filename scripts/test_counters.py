@@ -26,6 +26,7 @@ class Channels(unittest.TestCase):
             ("/debian/dists/stable/InRelease", 200, None),
             ("/rpm/x86_64/bonk-0.1.6-1.x86_64.rpm", 200, "rpm"),
             ("/arch/x86_64/bonk-0.1.6-1-x86_64.pkg.tar.zst", 200, "pacman"),
+            ("/arch/aarch64/bonk-cli-0.1.6-1-aarch64.pkg.tar.zst", 200, "pacman"),
             ("/arch/x86_64/bonk-0.1.6-1-x86_64.pkg.tar.zst.sig", 200, None),
             ("/termux/pool/bonk_0.1.6_aarch64.deb", 200, "termux"),
             ("/dl/site/v0.1.6/bonk-0.1.6-windows-x86_64-setup.exe", 302, "site"),
