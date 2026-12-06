@@ -6,27 +6,27 @@
   "repositories",
   "channels"
  ],
- "counted_until": "2026-12-04",
- "total": 3287,
- "raw": 4743,
+ "counted_until": "2026-12-05",
+ "total": 3657,
+ "raw": 5331,
  "github": {
-  "total": 2984,
-  "archive": 1323,
-  "installer": 81,
-  "package": 1547,
-  "android": 33,
-  "all_files": 4440
+  "total": 3293,
+  "archive": 1473,
+  "installer": 100,
+  "package": 1682,
+  "android": 38,
+  "all_files": 4967
  },
- "repositories": 303,
+ "repositories": 364,
  "channels": {
-  "homebrew": 9,
-  "script": 155,
-  "scoop": 31,
-  "site": 49,
-  "readme": 24,
-  "apt": 122,
-  "rpm": 120,
-  "pacman": 40,
-  "termux": 21
+  "homebrew": 11,
+  "script": 184,
+  "scoop": 39,
+  "site": 69,
+  "readme": 47,
+  "apt": 147,
+  "rpm": 144,
+  "pacman": 48,
+  "termux": 25
  }
 }
