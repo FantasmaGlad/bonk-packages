@@ -35,4 +35,4 @@ CONTROL
   dpkg-deb --root-owner-group -Zxz --build "$root" "$REPO/pool/bonk_${version}_$arch.deb" > /dev/null
 done
 
-bash "$(dirname "$0")/apt-index.sh" "$REPO" aarch64 x86_64
+bash "$(dirname "$0")/apt-index.sh" "$REPO"

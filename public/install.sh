@@ -98,14 +98,17 @@ install_termux() {
   echo "  termux-usb -r -E -e 'bonk list' /dev/bus/usb/001/002"
 }
 
+# The release decides which processors have a build: SHA256SUMS lists them.
 target_of() {
-  case "$system-$(uname -m)" in
-    Linux-x86_64) echo linux-x86_64 ;;
-    Linux-aarch64 | Linux-arm64) echo linux-aarch64 ;;
-    Linux-i686) echo linux-i686 ;;
-    Darwin-x86_64) echo macos-x86_64 ;;
-    Darwin-arm64) echo macos-aarch64 ;;
-    *) echo "Unsupported system: $system $(uname -m)" >&2; exit 1 ;;
+  machine=$(uname -m)
+  case "$machine" in
+    arm64) machine=aarch64 ;;
+    i?86) machine=i686 ;;
+  esac
+  case "$system" in
+    Linux) echo "linux-$machine" ;;
+    Darwin) echo "macos-$machine" ;;
+    *) echo "Unsupported system: $system $machine" >&2; exit 1 ;;
   esac
 }
 
