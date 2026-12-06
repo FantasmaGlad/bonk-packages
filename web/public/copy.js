@@ -1,6 +1,6 @@
 (() => {
-  const fr = document.documentElement.lang === "fr";
-  const labels = fr ? ["Copier", "Copié"] : ["Copy", "Copied"];
+  const { copy = "Copy", copied = "Copied" } = document.body.dataset;
+  const labels = [copy, copied];
   const NS = "http://www.w3.org/2000/svg";
   const icon = (paths) => {
     const svg = document.createElementNS(NS, "svg");

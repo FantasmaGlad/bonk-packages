@@ -81,7 +81,7 @@ function Page({ text }: { text: Text }) {
   return (
     <html lang={text.lang}>
       <Head text={text} />
-      <body>
+      <body data-copy={text.copy[0]} data-copied={text.copy[1]}>
         <main>
           <Intro text={text} />
           {MANAGERS.map(([name, commands]) => (
