@@ -2,6 +2,9 @@ name: Package problem
 description: A repository, a package or the install script fails.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: This page is public. Remove passwords, proxy logins and tokens before posting.
   - type: dropdown
     id: channel
     attributes:
