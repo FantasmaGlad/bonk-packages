@@ -1,0 +1,36 @@
+name: Package problem
+description: A repository, a package or the install script fails.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Remove passwords, proxy logins and tokens before posting.
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Channel
+      options:
+        - APT
+        - DNF
+        - Zypper
+        - pacman
+        - Scoop
+        - Termux
+        - install.sh
+        - install.ps1
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Name, version and architecture, for example Fedora 43 aarch64.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command and output
+      render: text
+    validations:
+      required: true
