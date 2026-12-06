@@ -1,5 +1,6 @@
 export type Text = {
   lang: "en" | "fr";
+  copy: [string, string];
   path: string;
   title: string;
   description: string;
