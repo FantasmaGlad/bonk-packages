@@ -2,7 +2,9 @@
 # Usage: rpm.sh <directory of releases> <site directory>
 set -euo pipefail
 
-for arch in x86_64 aarch64; do
+# One repository per architecture, the last field of a package name before .rpm.
+mapfile -t arches < <(find "$1" -name '*.rpm' | sed 's/.*\.\([^.]*\)\.rpm$/\1/' | sort -u)
+for arch in "${arches[@]}"; do
   mkdir -p "$2/rpm/$arch"
   find "$1" -name "*.$arch.rpm" -exec cp -t "$2/rpm/$arch" {} +
   rpmsign --define "_gpg_name $GPG_KEY_ID" --define "__gpg /usr/bin/gpg" --addsign "$2/rpm/$arch"/*.rpm
