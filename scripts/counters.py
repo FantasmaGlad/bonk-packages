@@ -20,7 +20,15 @@ HOST = "packages.bonk-os.app"
 GRAPHQL = "https://api.cloudflare.com/client/v4/graphql"
 RELEASES = "https://api.github.com/repos/{}/releases?per_page=100&page={}"
 LIMIT = 10000
-PROGRAM = r"bonk(-cli)?[-_][^/]+\.(tar\.gz|zip|exe|dmg|deb|rpm|pkg\.tar\.zst|apk)"
+# Program files only: hash lists, signatures, keys and manifests are fetched along an install.
+PROGRAM_TYPES = {
+    "archive": r"bonk(-cli)?-[^/]+\.(tar\.gz|zip)",
+    "installer": r"bonk-[^/]+\.(exe|dmg)",
+    "package": r"bonk(-cli)?[-_][^/]+\.(deb|rpm|pkg\.tar\.zst)",
+    "android": r"bonk-[^/]+\.apk",
+}
+TYPES = {kind: re.compile(rf"^{pattern}$") for kind, pattern in PROGRAM_TYPES.items()}
+PROGRAM = "(?:" + "|".join(PROGRAM_TYPES.values()) + ")"
 SCHEMA_VERSION = 1
 # Cloudflare's request analytics are sampled then extrapolated: these fields are estimates, the others exact.
 SAMPLED = ["total", "raw", "repositories", "channels"]
@@ -42,13 +50,6 @@ CHANNELS = {
 }
 # Served by the repositories themselves; the redirected channels reach GitHub and are in its count.
 REPOSITORIES = ["apt", "rpm", "pacman", "termux"]
-# Program files only: hash lists, signatures, keys and manifests are fetched along an install.
-TYPES = {
-    "archive": re.compile(r"^bonk(-cli)?-[^/]+\.(tar\.gz|zip)$"),
-    "installer": re.compile(r"^bonk-[^/]+\.(exe|dmg)$"),
-    "package": re.compile(r"^bonk(-cli)?[-_][^/]+\.(deb|rpm|pkg\.tar\.zst)$"),
-    "android": re.compile(r"^bonk-[^/]+\.apk$"),
-}
 QUERY = """query($zone: String!, $day: Date!) { viewer { zones(filter: {zoneTag: $zone}) {
   httpRequestsAdaptiveGroups(limit: %d, filter: {date: $day, clientRequestHTTPHost: "%s"}) {
     count dimensions { clientRequestPath edgeResponseStatus } } } } }""" % (LIMIT, HOST)
