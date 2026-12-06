@@ -45,7 +45,7 @@ CHANNELS = {
     "readme": (200, re.compile(rf"^/download/{PROGRAM}/(index\.html)?$")),
     "apt": (200, re.compile(r"^/debian/pool/[^/]+\.deb$")),
     "rpm": (200, re.compile(r"^/rpm/[^/]+/[^/]+\.rpm$")),
-    "pacman": (200, re.compile(r"^/arch/x86_64/[^/]+\.pkg\.tar\.zst$")),
+    "pacman": (200, re.compile(r"^/arch/[^/]+/[^/]+\.pkg\.tar\.zst$")),
     "termux": (200, re.compile(r"^/termux/pool/[^/]+\.deb$")),
 }
 # Served by the repositories themselves; the redirected channels reach GitHub and are in its count.
