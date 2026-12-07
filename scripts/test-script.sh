@@ -4,12 +4,14 @@
 set -eu
 shell=$1
 script=$2
-if ! command -v curl > /dev/null || ! command -v "$shell" > /dev/null; then
+if ! command -v curl > /dev/null || ! command -v gpg > /dev/null || ! command -v "$shell" > /dev/null; then
   if command -v apt-get > /dev/null; then
     apt-get update -q
-    apt-get install -yq curl ca-certificates "$shell"
+    apt-get install -yq curl ca-certificates gnupg "$shell"
+  elif command -v apk > /dev/null; then
+    apk add --no-cache curl gnupg
   else
-    apk add --no-cache curl
+    brew install gnupg
   fi
 fi
 expected="bonk $(curl -fsSL https://packages.bonk-os.app/version.txt)"

@@ -203,6 +203,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $env:Path = "$env:Path;$env:ProgramFiles\Git\usr\bin"
           Invoke-Expression (Get-Content -Raw public\install.ps1)
           $folder = "$env:LOCALAPPDATA\Programs\Bonk"
           if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains $folder) { throw 'bonk missing from the user PATH' }

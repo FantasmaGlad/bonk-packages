@@ -95,14 +95,25 @@ function Test-CosignAttestation([string]$work, [string]$archive, [string]$versio
   $false
 }
 
+function Get-ProvenanceTool {
+  if ((Test-Tool gh) -and (Invoke-Tool gh @('auth', 'status')).Code -eq 0) { 'gh' } elseif (Test-Tool cosign) { 'cosign' }
+}
+
+# With neither check, only a SHA-256 served by the same host would vouch for the archive.
+function Confirm-Check([string]$version) {
+  if ((Test-Tool gpg) -or (Get-ProvenanceTool) -or $env:BONK_INSECURE -eq '1') { return }
+  throw "nothing can authenticate Bonk $version`: install gpg, gh (then gh auth login) or cosign. BONK_INSECURE=1 installs it without these checks."
+}
+
 function Confirm-Provenance([string]$work, [string]$archive, [string]$version) {
   $name = Split-Path $archive -Leaf
   $refusal = "$name has no provenance attestation from the release workflow of Bonk $version."
-  if ((Test-Tool gh) -and (Invoke-Tool gh @('auth', 'status')).Code -eq 0) {
+  $tool = Get-ProvenanceTool
+  if ($tool -eq 'gh') {
     $result = Invoke-Tool gh @('attestation', 'verify', $archive, '--repo', $repo,
       '--signer-workflow', "$repo/.github/workflows/$(Get-ReleaseWorkflow $version)", '--source-ref', "refs/tags/v$version")
     if ($result.Code -ne 0) { throw $refusal }
-  } elseif (Test-Tool cosign) {
+  } elseif ($tool -eq 'cosign') {
     if (-not (Test-CosignAttestation $work $archive $version)) { throw $refusal }
   } else {
     Write-Warning "neither gh signed in (gh auth login) nor cosign is installed: the provenance of $name was not checked, only its SHA-256. By hand: gh attestation verify $name --repo $repo"
@@ -121,6 +132,7 @@ $version = (Invoke-RestMethod https://packages.bonk-os.app/version.txt).Trim()
 if ($version -notmatch '^\d+\.\d+\.\d+[0-9A-Za-z.-]*$') { throw 'version.txt does not hold a version.' }
 $destination = Join-Path $env:LOCALAPPDATA 'Programs\Bonk'
 Confirm-NotOlder $version (Join-Path $destination 'bonk.exe')
+Confirm-Check $version
 $folder = "bonk-cli-$version-$target"
 # The release files, through a counted redirect to GitHub.
 $base = if ($env:BONK_RELEASE_URL) { $env:BONK_RELEASE_URL } else { "https://packages.bonk-os.app/dl/script/v$version" }

@@ -12,6 +12,7 @@ work=$(mktemp -d)
 server=
 insecure=
 installed=
+tools=$PATH
 stop_server() {
   if [ -n "$server" ]; then
     kill "$server" 2> /dev/null || true
@@ -47,7 +48,7 @@ install_from() {
     chmod +x "$home/bin/bonk"
   fi
   HOME=$home BONK_INSTALL_DIR=$home/bin BONK_RELEASE_URL=http://127.0.0.1:8089 BONK_INSECURE=$insecure SHELL=/bin/sh \
-    sh "$script" > "$work/output" 2>&1
+    PATH=$tools sh "$script" > "$work/output" 2>&1
 }
 
 assert_output() {
@@ -105,6 +106,20 @@ if install_from "$work/sums"; then
 fi
 assert_output "is not signed by the Bonk release key" "the modified SHA256SUMS"
 echo "OK modified SHA256SUMS under a genuine signature: refused"
+
+mkdir "$work/bare"
+for tool in sh curl awk cut mktemp uname rm sha256sum shasum; do
+  if command -v "$tool" > /dev/null; then ln -s "$(command -v "$tool")" "$work/bare/$tool"; fi
+done
+tools=$work/bare
+if install_from "$work/genuine"; then
+  cat "$work/output" >&2
+  echo "ERROR: release installed with no tool to check it" >&2
+  exit 1
+fi
+assert_output "nothing can authenticate Bonk" "the machine without gpg, gh or cosign"
+echo "OK no gpg, gh or cosign: refused"
+tools=$PATH
 
 installed=99.0.0
 if install_from "$work/genuine"; then

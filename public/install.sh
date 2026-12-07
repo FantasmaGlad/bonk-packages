@@ -76,12 +76,27 @@ cosign_attestation() {
   return 1
 }
 
-check_provenance() {
+provenance_tool() {
   if command -v gh > /dev/null && gh auth status > /dev/null 2>&1; then
+    echo gh
+  elif command -v cosign > /dev/null && command -v jq > /dev/null; then
+    echo cosign
+  fi
+}
+
+# With neither check, only a SHA-256 served by the same host would vouch for the archive.
+require_a_check() {
+  if command -v gpg > /dev/null || [ -n "$(provenance_tool)" ] || [ "${BONK_INSECURE:-}" = 1 ]; then return; fi
+  fail "nothing can authenticate Bonk $version: install gpg, gh (then gh auth login) or cosign with jq. BONK_INSECURE=1 installs it without these checks."
+}
+
+check_provenance() {
+  tool=$(provenance_tool)
+  if [ "$tool" = gh ]; then
     gh attestation verify "$1" --repo "$REPO" --signer-workflow "$REPO/.github/workflows/$(release_workflow)" \
       --source-ref "refs/tags/v$version" > /dev/null \
       || fail "$archive has no provenance attestation from the release workflow of Bonk $version."
-  elif command -v cosign > /dev/null && command -v jq > /dev/null; then
+  elif [ "$tool" = cosign ]; then
     cosign_attestation "$1" || fail "$archive has no provenance attestation from the release workflow of Bonk $version."
   else
     warn "neither gh signed in (gh auth login) nor cosign with jq is installed: the provenance of $archive was not checked, only its SHA-256. By hand: gh attestation verify $archive --repo $REPO"
@@ -177,6 +192,7 @@ case "$version" in
   "" | *[!0-9A-Za-z.-]*) fail "version.txt does not hold a version." ;;
 esac
 refuse_older_release
+require_a_check
 # The release files, through a counted redirect to GitHub.
 base="${BONK_RELEASE_URL:-https://packages.bonk-os.app/dl/script/v$version}"
 install_archive
