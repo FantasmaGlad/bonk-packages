@@ -172,6 +172,44 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: docker run --rm --volume "$PWD/scripts:/s:ro" "$IMAGE" sh /s/test-install.sh
 
+  # The processors no image of the list above runs on: Arch Linux has no aarch64 image, RISC-V is emulated.
+  install-ports:
+    name: install (${{ matrix.name }})
+    needs: [decide, publication]
+    if: ${{ !cancelled() && needs.decide.outputs.publish == 'true' && needs.publication.result != 'failure' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # pacman cannot apply the Landlock rules of its download sandbox in this container; signatures are still checked.
+          - name: "Arch Linux ARM"
+            os: ubuntu-24.04-arm
+            image: "archlinuxarm:local"
+            setup: sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+          - { name: "debian:13 riscv64", os: ubuntu-24.04, image: "debian:13", platform: linux/riscv64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the Arch Linux ARM image
+        if: matrix.image == 'archlinuxarm:local'
+        run: bash scripts/archlinuxarm-image.sh archlinuxarm:local
+      - name: Emulate the processor
+        if: matrix.platform
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static
+      - name: Install from the public address
+        env:
+          IMAGE: ${{ matrix.image }}
+          PLATFORM: ${{ matrix.platform }}
+          SETUP: ${{ matrix.setup }}
+        run: |
+          docker run --rm ${PLATFORM:+--platform "$PLATFORM"} --volume "$PWD/scripts:/s:ro" "$IMAGE" \
+            sh -ec "${SETUP:-:}; sh /s/test-install.sh"
+
   # The scripts of this tree, as a user runs them: a new terminal must find bonk. On a publishing run they wait
   # for the publication, since they read version.txt online.
   scripts:
