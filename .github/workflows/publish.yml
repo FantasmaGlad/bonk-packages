@@ -33,7 +33,9 @@ jobs:
         run: |
           latest=$(gh release view --repo FantasmaGlad/Bonk --json tagName --jq '.tagName | ltrimstr("v")')
           published=$(curl -fsSL https://packages.bonk-os.app/version.txt || true)
-          if [ "$EVENT" != schedule ] || [ "$latest" != "$published" ]; then publish=true; else publish=false; fi
+          # The release gets its signature minutes after it is published; the install scripts refuse it until then.
+          signed=$(gh release view --repo FantasmaGlad/Bonk --json assets --jq 'any(.assets[]; .name == "SHA256SUMS.asc")')
+          if [ "$EVENT" != schedule ] || { [ "$latest" != "$published" ] && [ "$signed" = true ]; }; then publish=true; else publish=false; fi
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
       # Every system the repositories are installed on, before and after publishing.
       - name: Install images
