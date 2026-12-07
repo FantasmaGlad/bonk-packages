@@ -7,11 +7,6 @@ $issuer = 'https://token.actions.githubusercontent.com'
 
 function Test-Tool([string]$name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 
-# Releases up to 0.1.7 carry the workflow name binaires.yml in their attestations.
-function Get-ReleaseWorkflow([string]$version) {
-  if ((ConvertTo-Release $version) -le [version]'0.1.7') { 'binaires.yml' } else { 'binaries.yml' }
-}
-
 function ConvertTo-Release([string]$version) { [version]($version -replace '-.*$', '') }
 
 # version.txt is not signed: it could name an old release, genuine and signed, to bring a fixed flaw back.
@@ -83,12 +78,13 @@ function Test-CosignAttestation([string]$work, [string]$archive, [string]$versio
     if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { return $false }
     throw "the attestations of $(Split-Path $archive -Leaf) could not be read from api.github.com: try again later, set GITHUB_TOKEN, or sign in with gh auth login. $($_.Exception.Message)"
   }
-  $identity = "https://github.com/$repo/.github/workflows/$(Get-ReleaseWorkflow $version)@refs/tags/v$version"
+  # A called workflow signs under its own name: any workflow of the repository at the release tag is the signer.
+  $identity = "^https://github\.com/$repo/\.github/workflows/[^/@]+@refs/tags/v$([regex]::Escape($version))`$"
   $bundle = Join-Path $work 'bundle.json'
   foreach ($attestation in $response.attestations) {
     [IO.File]::WriteAllText($bundle, ($attestation.bundle | ConvertTo-Json -Depth 100 -Compress))
     $result = Invoke-Tool cosign @('verify-blob-attestation', '--bundle', $bundle, '--new-bundle-format',
-      '--certificate-identity', $identity, '--certificate-oidc-issuer', $issuer,
+      '--certificate-identity-regexp', $identity, '--certificate-oidc-issuer', $issuer,
       '--type', 'https://slsa.dev/provenance/v1', $archive)
     if ($result.Code -eq 0) { return $true }
   }
@@ -111,7 +107,7 @@ function Confirm-Provenance([string]$work, [string]$archive, [string]$version) {
   $tool = Get-ProvenanceTool
   if ($tool -eq 'gh') {
     $result = Invoke-Tool gh @('attestation', 'verify', $archive, '--repo', $repo,
-      '--signer-workflow', "$repo/.github/workflows/$(Get-ReleaseWorkflow $version)", '--source-ref', "refs/tags/v$version")
+      '--signer-repo', $repo, '--source-ref', "refs/tags/v$version")
     if ($result.Code -ne 0) { throw $refusal }
   } elseif ($tool -eq 'cosign') {
     if (-not (Test-CosignAttestation $work $archive $version)) { throw $refusal }

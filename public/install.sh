@@ -13,10 +13,6 @@ sha256() {
   if command -v sha256sum > /dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d ' ' -f 1
 }
 
-# Releases up to 0.1.7 carry the workflow name binaires.yml in their attestations.
-release_workflow() {
-  echo "$version" | awk -F. '{ print ($1 == 0 && ($2 < 1 || ($2 == 1 && $3 + 0 <= 7))) ? "binaires.yml" : "binaries.yml" }'
-}
 
 check_signature() {
   if ! command -v gpg > /dev/null; then
@@ -54,7 +50,8 @@ read_attestations() {
 }
 
 cosign_attestation() {
-  identity="https://github.com/$REPO/.github/workflows/$(release_workflow)@refs/tags/v$version"
+  # A called workflow signs under its own name: any workflow of the repository at the release tag is the signer.
+  identity="^https://github\\.com/$REPO/\\.github/workflows/[^/@]+@refs/tags/v$(echo "$version" | sed 's/\./\\./g')\$"
   status=$(read_attestations "$1") || status=000
   case "$status" in
     200) ;;
@@ -67,7 +64,7 @@ cosign_attestation() {
   while [ "$i" -lt "$count" ]; do
     jq ".attestations[$i].bundle" "$work/attestations.json" > "$work/bundle.json"
     if cosign verify-blob-attestation --bundle "$work/bundle.json" --new-bundle-format \
-      --certificate-identity "$identity" --certificate-oidc-issuer "$ISSUER" \
+      --certificate-identity-regexp "$identity" --certificate-oidc-issuer "$ISSUER" \
       --type https://slsa.dev/provenance/v1 "$1" > /dev/null 2>&1; then
       return 0
     fi
@@ -93,8 +90,7 @@ require_a_check() {
 check_provenance() {
   tool=$(provenance_tool)
   if [ "$tool" = gh ]; then
-    gh attestation verify "$1" --repo "$REPO" --signer-workflow "$REPO/.github/workflows/$(release_workflow)" \
-      --source-ref "refs/tags/v$version" > /dev/null \
+    gh attestation verify "$1" --repo "$REPO" --signer-repo "$REPO" --source-ref "refs/tags/v$version" > /dev/null \
       || fail "$archive has no provenance attestation from the release workflow of Bonk $version."
   elif [ "$tool" = cosign ]; then
     cosign_attestation "$1" || fail "$archive has no provenance attestation from the release workflow of Bonk $version."
