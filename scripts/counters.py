@@ -36,7 +36,8 @@ ATTEMPTS = 3
 RETRY_WAIT = 20
 # Cloudflare keeps 31 days of request analytics.
 KEPT_DAYS = 30
-# A counted channel downloads through a 302 of /dl/<channel>/; a repository serves its packages itself.
+# A channel is counted on a 302 of /dl/<channel>/, the README links on their /download/ page,
+# a repository on the packages it serves itself.
 CHANNELS = {
     "homebrew": (302, re.compile(r"^/dl/homebrew/v[^/]+/bonk(-cli)?-[^/]+\.tar\.gz$")),
     "script": (302, re.compile(r"^/dl/script/v[^/]+/bonk-cli-[^/]+\.(tar\.gz|zip)$")),
