@@ -12,7 +12,7 @@ export const FR: Text = {
   fingerprint: "Empreinte :",
   others: "macOS 12+ (Homebrew), Windows 10+ (Scoop)",
   scripts:
-    "Sans fenêtre ni gestionnaire de paquets, sous Linux, macOS ou Windows ; sous Termux (Android, sans root), le premier après pkg install termux-api :",
+    "Sans fenêtre ni gestionnaire de paquets, sous Linux, macOS ou Windows ; sous Termux (Android, sans root), le premier après pkg install termux-api. Ils demandent gpg, gh ou cosign pour contrôler la release :",
   cli: "Remplacez bonk par bonk-cli pour la version sans fenêtre. Les deux installent la commande bonk : APT, DNF, Zypper et pacman remplacent l'un par l'autre ; avec Scoop, retirez l'autre d'abord.",
   links: [
     ["https://bonk-os.app/install/?lang=fr", "Installer"],

@@ -1,6 +1,6 @@
 # Usage: test-verification.ps1 <install.ps1>
 # Needs gpg and a provenance tool (gh signed in, or cosign): the genuine release installs with both checks
-# passed, a substituted archive and a modified SHA256SUMS are refused.
+# passed; a hidden signature, a substituted archive and a modified SHA256SUMS are refused.
 param([Parameter(Mandatory)][string]$script)
 $ErrorActionPreference = 'Stop'
 
@@ -22,15 +22,17 @@ function Wait-Server($server) {
   throw 'the local release server does not listen on port 8089'
 }
 
-function Invoke-Case([string]$overrides, [string[]]$missing = @()) {
+function Invoke-Case([string]$overrides, [string[]]$missing = @(), [string]$insecure = '') {
   $server = Start-Process python -ArgumentList (@("$PSScriptRoot\local-release.py", '8089', $release, $overrides) + $missing) -PassThru -NoNewWindow
   try {
     Wait-Server $server
     $env:BONK_RELEASE_URL = 'http://127.0.0.1:8089'
+    $env:BONK_INSECURE = $insecure
     $output = & pwsh -NoProfile -File $script *>&1 | Out-String
     [pscustomobject]@{ Code = $LASTEXITCODE; Output = $output }
   } finally {
     Remove-Item Env:BONK_RELEASE_URL
+    Remove-Item Env:BONK_INSECURE -ErrorAction SilentlyContinue
     Stop-Process $server -Force
     $server.WaitForExit()
   }
@@ -62,6 +64,11 @@ try {
   $sum = (Get-FileHash "$forged\$archive" -Algorithm SHA256).Hash.ToLower()
   [IO.File]::WriteAllText("$forged\SHA256SUMS", "$sum  $archive`n")
   $case = Invoke-Case $forged @('SHA256SUMS.asc')
+  if ($case.Code -eq 0) { throw "release installed without its signature:`n$($case.Output)" }
+  Assert-Output $case 'has no signature of SHA256SUMS. BONK_INSECURE=1' 'the hidden signature'
+  Write-Output 'OK hidden signature: refused'
+
+  $case = Invoke-Case $forged @('SHA256SUMS.asc') '1'
   if ($case.Code -eq 0) { throw "substituted archive installed:`n$($case.Output)" }
   Assert-Output $case 'has no provenance attestation' 'the substituted archive'
   Write-Output 'OK substituted archive, recomputed SHA256SUMS: refused'

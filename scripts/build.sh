@@ -6,6 +6,8 @@ SITE=$PWD/site
 INPUT=$PWD/input
 rm -rf "$SITE" "$INPUT"
 mkdir -p "$INPUT" "$SITE"
+grep -q "^PACKAGES_KEY_SHA256=$(sha256sum public/bonk.asc | cut -d ' ' -f 1)\$" public/install.sh \
+  || { echo "install.sh does not pin public/bonk.asc"; exit 1; }
 cp -r public/. "$SITE/"
 cp -r web/dist/. "$SITE/"
 

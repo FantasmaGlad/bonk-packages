@@ -4,6 +4,7 @@ set -eu
 REPO=FantasmaGlad/Bonk
 RELEASE_KEY=9F67B75803CE75260FB0D8952F20472E7865EDF1
 ISSUER=https://token.actions.githubusercontent.com
+PACKAGES_KEY_SHA256=f01a702bbbd8557cda37bd4cffe40a4e88ce3fac0f926d8a9bbb16872949bcd1
 
 fail() { echo "ERROR: $1" >&2; exit 1; }
 warn() { echo "WARNING: $1" >&2; }
@@ -24,6 +25,9 @@ check_signature() {
   fi
   if ! curl -fsSL "$base/SHA256SUMS.asc" -o "$work/SHA256SUMS.asc" \
     || ! curl -fsSL "$base/bonk-release-key.asc" -o "$work/key.asc"; then
+    # A host that hides the signature would otherwise leave only a SHA-256 it serves itself.
+    [ "${BONK_INSECURE:-}" = 1 ] \
+      || fail "Bonk $version has no signature of SHA256SUMS. BONK_INSECURE=1 installs it without this check."
     warn "Bonk $version has no signature of SHA256SUMS: the signature was not checked."
     return
   fi
@@ -72,12 +76,27 @@ cosign_attestation() {
   return 1
 }
 
-check_provenance() {
+provenance_tool() {
   if command -v gh > /dev/null && gh auth status > /dev/null 2>&1; then
+    echo gh
+  elif command -v cosign > /dev/null && command -v jq > /dev/null; then
+    echo cosign
+  fi
+}
+
+# With neither check, only a SHA-256 served by the same host would vouch for the archive.
+require_a_check() {
+  if command -v gpg > /dev/null || [ -n "$(provenance_tool)" ] || [ "${BONK_INSECURE:-}" = 1 ]; then return; fi
+  fail "nothing can authenticate Bonk $version: install gpg, gh (then gh auth login) or cosign with jq. BONK_INSECURE=1 installs it without these checks."
+}
+
+check_provenance() {
+  tool=$(provenance_tool)
+  if [ "$tool" = gh ]; then
     gh attestation verify "$1" --repo "$REPO" --signer-workflow "$REPO/.github/workflows/$(release_workflow)" \
       --source-ref "refs/tags/v$version" > /dev/null \
       || fail "$archive has no provenance attestation from the release workflow of Bonk $version."
-  elif command -v cosign > /dev/null && command -v jq > /dev/null; then
+  elif [ "$tool" = cosign ]; then
     cosign_attestation "$1" || fail "$archive has no provenance attestation from the release workflow of Bonk $version."
   else
     warn "neither gh signed in (gh auth login) nor cosign with jq is installed: the provenance of $archive was not checked, only its SHA-256. By hand: gh attestation verify $archive --repo $REPO"
@@ -89,7 +108,9 @@ check_provenance() {
 # Termux: Bonk's package repository, so that pkg upgrade keeps it current.
 install_termux() {
   mkdir -p "$PREFIX/etc/apt/trusted.gpg.d" "$PREFIX/etc/apt/sources.list.d"
-  curl -fsSL https://packages.bonk-os.app/bonk.asc -o "$PREFIX/etc/apt/trusted.gpg.d/bonk.asc"
+  curl -fsSL https://packages.bonk-os.app/bonk.asc -o "$work/bonk.asc"
+  [ "$(sha256 "$work/bonk.asc")" = "$PACKAGES_KEY_SHA256" ] || fail "bonk.asc is not the Bonk packages key."
+  install -m 644 "$work/bonk.asc" "$PREFIX/etc/apt/trusted.gpg.d/bonk.asc"
   echo "deb https://packages.bonk-os.app/termux stable main" > "$PREFIX/etc/apt/sources.list.d/bonk.list"
   pkg install -y bonk
   bonk --version
@@ -110,6 +131,16 @@ target_of() {
     Darwin) echo "macos-$machine" ;;
     *) echo "Unsupported system: $system $machine" >&2; exit 1 ;;
   esac
+}
+
+# version.txt is not signed: it could name an old release, genuine and signed, to bring a fixed flaw back.
+refuse_older_release() {
+  [ -x "$INSTALL_DIR/bonk" ] || return 0
+  installed=$("$INSTALL_DIR/bonk" --version 2> /dev/null | awk '{ print $2 }') || return 0
+  if echo "$version $installed" | awk '{ split($1, new, /[.-]/); split($2, old, /[.-]/)
+    for (i = 1; i <= 3; i++) if (new[i] + 0 != old[i] + 0) exit !(new[i] + 0 < old[i] + 0); exit 1 }'; then
+    fail "Bonk $version is older than the installed Bonk $installed: remove $INSTALL_DIR/bonk to install it."
+  fi
 }
 
 clean_up() {
@@ -147,6 +178,8 @@ add_to_path() {
   echo "$INSTALL_DIR is in PATH from $profile: open a new terminal, or run: $line"
 }
 
+work=$(mktemp -d)
+trap clean_up EXIT
 if [ -n "${TERMUX_VERSION:-}" ] || [ "$(uname -o 2>/dev/null)" = Android ]; then
   install_termux
   exit 0
@@ -155,9 +188,12 @@ system=$(uname -s)
 INSTALL_DIR="${BONK_INSTALL_DIR:-$HOME/.local/bin}"
 target=$(target_of)
 version=$(curl -fsSL https://packages.bonk-os.app/version.txt)
+case "$version" in
+  "" | *[!0-9A-Za-z.-]*) fail "version.txt does not hold a version." ;;
+esac
+refuse_older_release
+require_a_check
 # The release files, through a counted redirect to GitHub.
 base="${BONK_RELEASE_URL:-https://packages.bonk-os.app/dl/script/v$version}"
-work=$(mktemp -d)
-trap clean_up EXIT
 install_archive
 add_to_path
