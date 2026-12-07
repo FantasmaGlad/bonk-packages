@@ -1,7 +1,7 @@
 #!/bin/sh
 # Usage: test-verification.sh <install.sh>
 # Needs gpg and a provenance tool (gh signed in, or cosign with jq): the genuine release installs with both
-# checks passed, a substituted archive and a modified SHA256SUMS are refused.
+# checks passed; a hidden signature, a substituted archive, a modified SHA256SUMS and an older release are refused.
 set -eu
 script=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 here=$(cd "$(dirname "$0")" && pwd)
@@ -10,6 +10,8 @@ release="https://github.com/FantasmaGlad/Bonk/releases/download/v$version"
 mirror="https://gitlab.com/api/v4/projects/89566133/packages/generic/bonk/$version"
 work=$(mktemp -d)
 server=
+insecure=
+installed=
 stop_server() {
   if [ -n "$server" ]; then
     kill "$server" 2> /dev/null || true
@@ -39,7 +41,12 @@ install_from() {
     sleep 0.2
   done
   home=$(mktemp -d "$work/home.XXXXXX")
-  HOME=$home BONK_INSTALL_DIR=$home/bin BONK_RELEASE_URL=http://127.0.0.1:8089 SHELL=/bin/sh \
+  if [ -n "$installed" ]; then
+    mkdir "$home/bin"
+    printf '#!/bin/sh\necho "bonk %s"\n' "$installed" > "$home/bin/bonk"
+    chmod +x "$home/bin/bonk"
+  fi
+  HOME=$home BONK_INSTALL_DIR=$home/bin BONK_RELEASE_URL=http://127.0.0.1:8089 BONK_INSECURE=$insecure SHELL=/bin/sh \
     sh "$script" > "$work/output" 2>&1
 }
 
@@ -71,9 +78,19 @@ if command -v sha256sum > /dev/null; then sum="sha256sum"; else sum="shasum -a 2
 (cd "$work/archive" && $sum "$archive") > "$work/archive/SHA256SUMS"
 if install_from "$work/archive" SHA256SUMS.asc; then
   cat "$work/output" >&2
+  echo "ERROR: release installed without its signature" >&2
+  exit 1
+fi
+assert_output "has no signature of SHA256SUMS. BONK_INSECURE=1" "the hidden signature"
+echo "OK hidden signature: refused"
+
+insecure=1
+if install_from "$work/archive" SHA256SUMS.asc; then
+  cat "$work/output" >&2
   echo "ERROR: substituted archive installed" >&2
   exit 1
 fi
+insecure=
 assert_output "has no provenance attestation" "the substituted archive"
 echo "OK substituted archive, recomputed SHA256SUMS: refused"
 
@@ -88,3 +105,12 @@ if install_from "$work/sums"; then
 fi
 assert_output "is not signed by the Bonk release key" "the modified SHA256SUMS"
 echo "OK modified SHA256SUMS under a genuine signature: refused"
+
+installed=99.0.0
+if install_from "$work/genuine"; then
+  cat "$work/output" >&2
+  echo "ERROR: release older than the installed one accepted" >&2
+  exit 1
+fi
+assert_output "is older than the installed Bonk 99.0.0" "the older release"
+echo "OK release older than the installed one: refused"

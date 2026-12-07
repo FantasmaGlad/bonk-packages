@@ -9,7 +9,19 @@ function Test-Tool([string]$name) { [bool](Get-Command $name -ErrorAction Silent
 
 # Releases up to 0.1.7 carry the workflow name binaires.yml in their attestations.
 function Get-ReleaseWorkflow([string]$version) {
-  if ([version]($version -replace '-.*$', '') -le [version]'0.1.7') { 'binaires.yml' } else { 'binaries.yml' }
+  if ((ConvertTo-Release $version) -le [version]'0.1.7') { 'binaires.yml' } else { 'binaries.yml' }
+}
+
+function ConvertTo-Release([string]$version) { [version]($version -replace '-.*$', '') }
+
+# version.txt is not signed: it could name an old release, genuine and signed, to bring a fixed flaw back.
+function Confirm-NotOlder([string]$version, [string]$program) {
+  if (-not (Test-Path $program)) { return }
+  $installed = (Invoke-Tool $program @('--version')).Output | Where-Object { $_ -match '^bonk (\d+\.\d+\.\d+\S*)' } |
+    ForEach-Object { $Matches[1] } | Select-Object -First 1
+  if ($installed -and (ConvertTo-Release $version) -lt (ConvertTo-Release $installed)) {
+    throw "Bonk $version is older than the installed Bonk $installed`: remove $program to install it."
+  }
 }
 
 # A gpg built for MSYS (Git for Windows) reads paths as /c/x and says so on its Home line; Gpg4win reads C:/x.
@@ -36,6 +48,10 @@ function Confirm-Signature([string]$work, [string]$base, [string]$version) {
     Invoke-WebRequest "$base/SHA256SUMS.asc" -OutFile $signature -UseBasicParsing
     Invoke-WebRequest "$base/bonk-release-key.asc" -OutFile $key -UseBasicParsing
   } catch {
+    # A host that hides the signature would otherwise leave only a SHA-256 it serves itself.
+    if ($env:BONK_INSECURE -ne '1') {
+      throw "Bonk $version has no signature of SHA256SUMS. BONK_INSECURE=1 installs it without this check."
+    }
     Write-Warning "Bonk $version has no signature of SHA256SUMS: the signature was not checked."
     return
   }
@@ -102,6 +118,9 @@ $target = switch ($env:PROCESSOR_ARCHITECTURE) {
   default { throw "Unsupported system: $env:PROCESSOR_ARCHITECTURE" }
 }
 $version = (Invoke-RestMethod https://packages.bonk-os.app/version.txt).Trim()
+if ($version -notmatch '^\d+\.\d+\.\d+[0-9A-Za-z.-]*$') { throw 'version.txt does not hold a version.' }
+$destination = Join-Path $env:LOCALAPPDATA 'Programs\Bonk'
+Confirm-NotOlder $version (Join-Path $destination 'bonk.exe')
 $folder = "bonk-cli-$version-$target"
 # The release files, through a counted redirect to GitHub.
 $base = if ($env:BONK_RELEASE_URL) { $env:BONK_RELEASE_URL } else { "https://packages.bonk-os.app/dl/script/v$version" }
@@ -120,7 +139,6 @@ try {
   if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected.ToUpper()) { throw "$folder.zip does not match its SHA-256 in SHA256SUMS." }
   Confirm-Provenance $work $archive $version
   Expand-Archive $archive -DestinationPath $work
-  $destination = Join-Path $env:LOCALAPPDATA 'Programs\Bonk'
   New-Item -ItemType Directory -Force -Path $destination | Out-Null
   Copy-Item (Join-Path $work "$folder\bonk.exe") $destination -Force
 } finally {
