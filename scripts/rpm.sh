@@ -5,12 +5,14 @@ set -euo pipefail
 # One repository per architecture, the last field of a package name before .rpm.
 mapfile -t arches < <(find "$1" -name '*.rpm' | sed 's/.*\.\([^.]*\)\.rpm$/\1/' | sort -u)
 for arch in "${arches[@]}"; do
-  mkdir -p "$2/rpm/$arch"
-  find "$1" -name "*.$arch.rpm" -exec cp -t "$2/rpm/$arch" {} +
-  rpmsign --define "_gpg_name $GPG_KEY_ID" --define "__gpg /usr/bin/gpg" --addsign "$2/rpm/$arch"/*.rpm
-  createrepo_c --quiet "$2/rpm/$arch"
+  # dnf and zypper read $basearch, which names every 32-bit x86 processor i386.
+  repo="$2/rpm/$(sed 's/^i[3-6]86$/i386/' <<< "$arch")"
+  mkdir -p "$repo"
+  find "$1" -name "*.$arch.rpm" -exec cp -t "$repo" {} +
+  rpmsign --define "_gpg_name $GPG_KEY_ID" --define "__gpg /usr/bin/gpg" --addsign "$repo"/*.rpm
+  createrepo_c --quiet "$repo"
   gpg --batch --yes --local-user "$GPG_KEY_ID" --armor --detach-sign \
-    -o "$2/rpm/$arch/repodata/repomd.xml.asc" "$2/rpm/$arch/repodata/repomd.xml"
+    -o "$repo/repodata/repomd.xml.asc" "$repo/repodata/repomd.xml"
 done
 # Priority 90: otherwise zypper picks openSUSE's "bonk", another tool with a higher version.
 cat > "$2/rpm/bonk.repo" <<'REPO'
