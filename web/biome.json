@@ -1,5 +1,8 @@
 {
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "files": { "includes": ["**", "!dist", "!.ssr", "!public"] },
-  "linter": { "enabled": true, "rules": { "recommended": true, "a11y": { "recommended": true } } }
+  "linter": {
+    "enabled": true,
+    "rules": { "preset": "recommended", "a11y": { "preset": "recommended" } }
+  }
 }
