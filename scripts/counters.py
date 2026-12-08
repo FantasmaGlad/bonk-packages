@@ -42,6 +42,7 @@ CHANNELS = {
     "homebrew": (302, re.compile(r"^/dl/homebrew/v[^/]+/bonk(-cli)?-[^/]+\.tar\.gz$")),
     "script": (302, re.compile(r"^/dl/script/v[^/]+/bonk-cli-[^/]+\.(tar\.gz|zip)$")),
     "scoop": (302, re.compile(r"^/dl/scoop/v[^/]+/bonk(-cli)?-[^/]+\.zip$")),
+    "gentoo": (302, re.compile(r"^/dl/gentoo/v[^/]+/bonk(-cli)?_[^/]+\.deb$")),
     "site": (302, re.compile(rf"^/dl/site/v[^/]+/{PROGRAM}$")),
     "readme": (200, re.compile(rf"^/download/{PROGRAM}/(index\.html)?$")),
     "apt": (200, re.compile(r"^/debian/pool/[^/]+\.deb$")),
@@ -180,7 +181,7 @@ def write_totals(ledger: Path, github: dict[str, int]) -> dict:
     badge(ledger, "total", "Downloads", summary["total"])
     badge(ledger, "releases", "Downloads", summary["github"]["all_files"])
     badge(ledger, "homebrew", "Homebrew downloads", channels["homebrew"])
-    badge(ledger, "packages", "Package downloads", repositories + channels["script"] + channels["scoop"])
+    badge(ledger, "packages", "Package downloads", repositories + channels["script"] + channels["scoop"] + channels["gentoo"])
     return summary
 
 
