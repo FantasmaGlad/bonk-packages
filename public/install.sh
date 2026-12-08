@@ -125,7 +125,7 @@ target_of() {
   case "$system" in
     Linux) echo "linux-$machine" ;;
     Darwin) echo "macos-$machine" ;;
-    *) echo "Unsupported system: $system $machine" >&2; exit 1 ;;
+    *) fail "unsupported system: $system $machine" ;;
   esac
 }
 

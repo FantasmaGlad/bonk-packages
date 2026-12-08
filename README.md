@@ -34,7 +34,7 @@ RSA 4096, valid until 2031-10-30, at <https://packages.bonk-os.app/bonk.asc>:
 
 ## Repositories
 
-Setup commands for each manager, and the install scripts for `bonk-cli` alone: [bonk-os.app/install](https://bonk-os.app/install/). `bonk-cli` is Bonk without its window; both packages install the `bonk` command.
+Setup commands for each manager, and the install scripts for `bonk-cli` alone: [bonk-os.app/install](https://bonk-os.app/install/). `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build.
 
 | Repository | x86 | x86_64 | ARM64 | RISC-V | Requirements |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -42,7 +42,7 @@ Setup commands for each manager, and the install scripts for `bonk-cli` alone: [
 | <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;<img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="opensuse">&nbsp;**DNF,&nbsp;Zypper** | both | both | both | both | Fedora,&nbsp;RHEL,&nbsp;SUSE |
 | <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**pacman** | both | both | both | both | Arch&nbsp;Linux |
 | <img src="docs/icons/windows.svg" width="20" height="20" valign="middle" alt="Windows">&nbsp;**Scoop** | both | both | both |  | Windows&nbsp;10+ |
-| <img src="docs/icons/android.svg" width="20" height="20" valign="middle" alt="Android">&nbsp;**Termux** |  | `bonk-cli` | `bonk-cli` |  | Termux:API |
+| <img src="docs/icons/android.svg" width="20" height="20" valign="middle" alt="Android">&nbsp;**Termux** |  | `bonk` | `bonk` |  | Termux:API |
 
 ## Latest files
 
