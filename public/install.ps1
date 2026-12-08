@@ -122,7 +122,7 @@ $target = switch ($env:PROCESSOR_ARCHITECTURE) {
   'AMD64' { 'windows-x86_64' }
   'ARM64' { 'windows-aarch64' }
   'x86' { 'windows-i686' }
-  default { throw "Unsupported system: $env:PROCESSOR_ARCHITECTURE" }
+  default { throw "unsupported processor: $env:PROCESSOR_ARCHITECTURE" }
 }
 $version = (Invoke-RestMethod https://packages.bonk-os.app/version.txt).Trim()
 if ($version -notmatch '^\d+\.\d+\.\d+[0-9A-Za-z.-]*$') { throw 'version.txt does not hold a version.' }

@@ -25,6 +25,6 @@ sudo zypper refresh && sudo zypper install bonk`,
     `curl -fsSL ${SITE}/bonk.asc | sudo pacman-key --add -
 sudo pacman-key --lsign-key ${FINGERPRINT}
 printf '\\n[bonk]\\nSigLevel = Required\\nServer = ${SITE}/arch/$arch\\n' | sudo tee -a /etc/pacman.conf
-sudo pacman -Sy bonk`,
+sudo pacman -Syu bonk`,
   ],
 ];
