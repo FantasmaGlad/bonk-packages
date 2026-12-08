@@ -188,6 +188,11 @@ jobs:
             os: ubuntu-24.04-arm
             image: "archlinuxarm:local"
             setup: sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+          - name: "Arch Linux RISC-V"
+            os: ubuntu-24.04
+            image: "archriscv:local"
+            platform: linux/riscv64
+            setup: sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
           - { name: "debian:13 riscv64", os: ubuntu-24.04, image: "debian:13", platform: linux/riscv64 }
           - { name: "debian:13 i386", os: ubuntu-24.04, image: "debian:13", platform: linux/386 }
           - { name: "opensuse i386", os: ubuntu-24.04, image: "opensuse/tumbleweed:latest", platform: linux/386 }
@@ -203,6 +208,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-user-static
+      - name: Build the Arch Linux RISC-V image
+        if: matrix.image == 'archriscv:local'
+        run: bash scripts/archriscv-image.sh archriscv:local
       - name: Install from the public address
         env:
           IMAGE: ${{ matrix.image }}
