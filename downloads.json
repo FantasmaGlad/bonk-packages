@@ -7,15 +7,15 @@
   "channels"
  ],
  "counted_until": "2026-12-07",
- "total": 6764,
- "raw": 10011,
+ "total": 7309,
+ "raw": 10891,
  "github": {
-  "total": 6025,
-  "archive": 2577,
-  "installer": 243,
-  "package": 3141,
-  "android": 64,
-  "all_files": 9272
+  "total": 6570,
+  "archive": 2756,
+  "installer": 267,
+  "package": 3480,
+  "android": 67,
+  "all_files": 10152
  },
  "repositories": 739,
  "channels": {
