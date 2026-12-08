@@ -189,6 +189,8 @@ jobs:
             image: "archlinuxarm:local"
             setup: sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
           - { name: "debian:13 riscv64", os: ubuntu-24.04, image: "debian:13", platform: linux/riscv64 }
+          - { name: "debian:13 i386", os: ubuntu-24.04, image: "debian:13", platform: linux/386 }
+          - { name: "opensuse i386", os: ubuntu-24.04, image: "opensuse/tumbleweed:latest", platform: linux/386 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -197,7 +199,7 @@ jobs:
         if: matrix.image == 'archlinuxarm:local'
         run: bash scripts/archlinuxarm-image.sh archlinuxarm:local
       - name: Emulate the processor
-        if: matrix.platform
+        if: matrix.platform && matrix.platform != 'linux/386'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-user-static
