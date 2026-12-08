@@ -11,9 +11,10 @@ on:
 permissions:
   contents: read
 
+# Pull requests never publish: their own group keeps a scheduled run from replacing their pending build.
 concurrency:
-  group: publish
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('publish-{0}', github.ref) || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   decide:
