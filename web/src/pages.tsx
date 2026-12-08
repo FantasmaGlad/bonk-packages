@@ -4,6 +4,8 @@ import { FR } from "./locales/fr";
 import type { Text } from "./locales/text";
 import { MANAGERS } from "./managers";
 
+const urlOf = (text: Text): string => `${SITE}${text.path}`;
+
 function Head({ text }: { text: Text }) {
   return (
     <head>
@@ -11,7 +13,7 @@ function Head({ text }: { text: Text }) {
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{text.title}</title>
       <meta name="description" content={text.description} />
-      <link rel="canonical" href={`${SITE}${text.path}`} />
+      <link rel="canonical" href={urlOf(text)} />
       <link rel="alternate" hrefLang="en" href={`${SITE}/`} />
       <link rel="alternate" hrefLang="fr" href={`${SITE}/fr/`} />
       <link rel="icon" href="/logo.png" />
@@ -100,7 +102,8 @@ function Page({ text }: { text: Text }) {
   );
 }
 
-export const PAGES = [
-  { path: "index.html", page: <Page text={EN} /> },
-  { path: "fr/index.html", page: <Page text={FR} /> },
-];
+export const PAGES = [EN, FR].map((text) => ({
+  path: `${text.path.slice(1)}index.html`,
+  url: urlOf(text),
+  page: <Page text={text} />,
+}));
