@@ -12,6 +12,8 @@ it("gives both languages, the key fingerprint and the commands of each package m
     expect(page).toContain("sudo dnf install bonk");
     expect(page).toContain("sudo zypper install bonk");
     expect(page).toContain("sudo pacman -Syu bonk");
+    expect(page).toContain("/freebsd/$(uname -p)");
+    expect(page).toContain('href="/bonk-pkg.pub"');
     expect(page).toContain("brew install fantasmaglad/bonk/bonk");
     expect(page).toContain("/scoop/bonk.json");
     expect(page).toContain("/install.sh | sh");

@@ -27,4 +27,11 @@ sudo pacman-key --lsign-key ${FINGERPRINT}
 printf '\\n[bonk]\\nSigLevel = Required\\nServer = ${SITE}/arch/$arch\\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu bonk`,
   ],
+  [
+    "FreeBSD (pkg), root",
+    `mkdir -p /usr/local/etc/pkg/keys /usr/local/etc/pkg/repos
+fetch -o /usr/local/etc/pkg/keys/bonk.pub ${SITE}/bonk-pkg.pub
+printf 'bonk: { url: "%s", signature_type: "pubkey", pubkey: "/usr/local/etc/pkg/keys/bonk.pub", enabled: yes }\\n' "${SITE}/freebsd/$(uname -p)" > /usr/local/etc/pkg/repos/bonk.conf
+pkg install bonk`,
+  ],
 ];
