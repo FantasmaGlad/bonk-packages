@@ -1,0 +1,11 @@
+libsqlite3-dev
+libbsd-dev
+libarchive-dev
+libssl-dev
+liblzma-dev
+liblua5.2-dev
+liblzo2-dev
+libattr1-dev
+libacl1-dev
+zlib1g-dev
+libbz2-dev
