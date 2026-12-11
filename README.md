@@ -40,7 +40,7 @@ b89dbd59658bdd42cb3adb6e526527d0b32651e592966712dc12b9425582f792
 
 ## Repositories
 
-Setup commands for each manager, and the install scripts for `bonk-cli` alone: [bonk-os.app/install](https://bonk-os.app/install/). `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build.
+Setup commands for each manager, and the install scripts for `bonk-cli` alone: [bonk-os.app/install](https://bonk-os.app/install/). `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build. On FreeBSD, `install.sh` sets up the pkg repository and installs `bonk`.
 
 | Repository | x86 | x86_64 | ARM64 | RISC-V | Requirements |
 | :--- | :--- | :--- | :--- | :--- | :--- |
