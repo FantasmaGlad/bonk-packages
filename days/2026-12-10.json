@@ -1,0 +1,13 @@
+{
+ "homebrew": 1,
+ "script": 1,
+ "scoop": 2,
+ "gentoo": 0,
+ "site": 62,
+ "readme": 1,
+ "apt": 0,
+ "rpm": 0,
+ "pacman": 0,
+ "termux": 0,
+ "freebsd": 0
+}
