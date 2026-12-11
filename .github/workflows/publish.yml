@@ -61,7 +61,13 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev rpm createrepo-c gnupg zstd
+          sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev rpm createrepo-c gnupg zstd \
+            build-essential pkg-config m4 libsqlite3-dev libbsd-dev libarchive-dev libssl-dev liblzma-dev \
+            liblua5.2-dev liblzo2-dev libattr1-dev libacl1-dev zlib1g-dev libbz2-dev
+      - name: pkg, the FreeBSD package tool
+        run: |
+          bash scripts/pkg-tool.sh "$RUNNER_TEMP/pkg"
+          echo "PKG=$RUNNER_TEMP/pkg/sbin/pkg" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
@@ -91,6 +97,26 @@ jobs:
             printf '%s' "$KEY" | gpg --batch --import
           fi
           echo "GPG_KEY_ID=$KEY_ID" >> "$GITHUB_ENV"
+      - name: FreeBSD signing key
+        env:
+          KEY: ${{ github.event_name != 'pull_request' && secrets.PKG_SIGNING_KEY || '' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -z "$KEY" ] && [ "$EVENT" != pull_request ]; then
+            echo "ERROR: PKG_SIGNING_KEY missing from the packages environment; nothing is published" >&2
+            exit 1
+          fi
+          key="$RUNNER_TEMP/pkg-signing.pem"
+          (
+            umask 077
+            if [ -z "$KEY" ]; then openssl genrsa -out "$key" 4096 2> /dev/null; else printf '%s\n' "$KEY" > "$key"; fi
+          )
+          openssl rsa -in "$key" -pubout -out "$RUNNER_TEMP/pkg-signing.pub" 2> /dev/null
+          if [ "$EVENT" != pull_request ] && ! cmp -s "$RUNNER_TEMP/pkg-signing.pub" public/bonk-pkg.pub; then
+            echo "ERROR: PKG_SIGNING_KEY does not match public/bonk-pkg.pub; nothing is published" >&2
+            exit 1
+          fi
+          echo "PKG_SIGNING_KEY_FILE=$key" >> "$GITHUB_ENV"
       - name: Build the repositories
         run: bash scripts/build.sh
       # Install from the built tree before publishing: a broken repository never reaches the public address.
@@ -112,6 +138,7 @@ jobs:
               sh -c "BONK_REPO_URL=http://127.0.0.1:8080 BONK_KEY_ID=$GPG_KEY_ID sh /s/test-install.sh"
             echo "::endgroup::"
           done
+          sudo env PKG="$PKG" bash scripts/test-freebsd.sh "$tree" http://127.0.0.1:8080 "$RUNNER_TEMP/pkg-signing.pub"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site

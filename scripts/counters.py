@@ -24,7 +24,7 @@ LIMIT = 10000
 PROGRAM_TYPES = {
     "archive": r"bonk(-cli)?-[^/]+\.(tar\.gz|zip)",
     "installer": r"bonk-[^/]+\.(exe|dmg)",
-    "package": r"bonk(-cli)?[-_][^/]+\.(deb|rpm|pkg\.tar\.zst)",
+    "package": r"bonk(-cli)?[-_][^/]+\.(deb|rpm|pkg\.tar\.zst|pkg)",
     "android": r"bonk-[^/]+\.apk",
 }
 TYPES = {kind: re.compile(rf"^{pattern}$") for kind, pattern in PROGRAM_TYPES.items()}
@@ -49,9 +49,10 @@ CHANNELS = {
     "rpm": (200, re.compile(r"^/rpm/[^/]+/[^/]+\.rpm$")),
     "pacman": (200, re.compile(r"^/arch/[^/]+/[^/]+\.pkg\.tar\.zst$")),
     "termux": (200, re.compile(r"^/termux/pool/[^/]+\.deb$")),
+    "freebsd": (200, re.compile(r"^/freebsd/[^/]+/bonk[^/]*\.pkg$")),
 }
 # Served by the repositories themselves; the redirected channels reach GitHub and are in its count.
-REPOSITORIES = ["apt", "rpm", "pacman", "termux"]
+REPOSITORIES = ["apt", "rpm", "pacman", "termux", "freebsd"]
 QUERY = """query($zone: String!, $day: Date!) { viewer { zones(filter: {zoneTag: $zone}) {
   httpRequestsAdaptiveGroups(limit: %d, filter: {date: $day, clientRequestHTTPHost: "%s"}) {
     count dimensions { clientRequestPath edgeResponseStatus } } } } }""" % (LIMIT, HOST)

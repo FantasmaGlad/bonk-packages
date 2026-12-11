@@ -5,6 +5,7 @@ REPO=FantasmaGlad/Bonk
 RELEASE_KEY=9F67B75803CE75260FB0D8952F20472E7865EDF1
 ISSUER=https://token.actions.githubusercontent.com
 PACKAGES_KEY_SHA256=f01a702bbbd8557cda37bd4cffe40a4e88ce3fac0f926d8a9bbb16872949bcd1
+PKG_KEY_SHA256=b89dbd59658bdd42cb3adb6e526527d0b32651e592966712dc12b9425582f792
 
 fail() { echo "ERROR: $1" >&2; exit 1; }
 warn() { echo "WARNING: $1" >&2; }
@@ -115,6 +116,29 @@ install_termux() {
   echo "  termux-usb -r -E -e 'bonk list' /dev/bus/usb/001/002"
 }
 
+install_freebsd() {
+  [ "$(id -u)" -eq 0 ] || fail "pkg installs Bonk for the whole system: run this script as root."
+  site=https://packages.bonk-os.app
+  repository="$site/freebsd/$(uname -p)"
+  fetch -q -o "$work/meta.conf" "$repository/meta.conf" 2> /dev/null \
+    || fail "Bonk has no FreeBSD build for $(uname -p)."
+  fetch -q -o "$work/bonk-pkg.pub" "$site/bonk-pkg.pub"
+  [ "$(sha256 "$work/bonk-pkg.pub")" = "$PKG_KEY_SHA256" ] || fail "bonk-pkg.pub is not the Bonk packages key."
+  pkg -N > /dev/null 2>&1 || ASSUME_ALWAYS_YES=yes pkg bootstrap
+  mkdir -p /usr/local/etc/pkg/keys /usr/local/etc/pkg/repos
+  install -m 644 "$work/bonk-pkg.pub" /usr/local/etc/pkg/keys/bonk.pub
+  cat > /usr/local/etc/pkg/repos/bonk.conf <<EOF
+bonk: {
+  url: "$repository",
+  signature_type: "pubkey",
+  pubkey: "/usr/local/etc/pkg/keys/bonk.pub",
+  enabled: yes
+}
+EOF
+  pkg install -y bonk
+  bonk --version
+}
+
 # The release decides which processors have a build: SHA256SUMS lists them.
 target_of() {
   machine=$(uname -m)
@@ -178,6 +202,10 @@ work=$(mktemp -d)
 trap clean_up EXIT
 if [ -n "${TERMUX_VERSION:-}" ] || [ "$(uname -o 2>/dev/null)" = Android ]; then
   install_termux
+  exit 0
+fi
+if [ "$(uname -s)" = FreeBSD ]; then
+  install_freebsd
   exit 0
 fi
 system=$(uname -s)
