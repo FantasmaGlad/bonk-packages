@@ -47,7 +47,7 @@ Setup commands for each manager, and the install scripts for `bonk-cli` alone: [
 | <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**APT** | both | both | both | both | Debian,&nbsp;Ubuntu |
 | <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;<img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="opensuse">&nbsp;**DNF,&nbsp;Zypper** | both | both | both | both | Fedora,&nbsp;RHEL,&nbsp;SUSE |
 | <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**pacman** | both | both | both | both | Arch&nbsp;Linux |
-| <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**pkg** | both | both | `bonk-cli` | `bonk-cli` | FreeBSD&nbsp;14+ |
+| <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**pkg** | both | both | both | both | FreeBSD&nbsp;14+ |
 | <img src="docs/icons/windows.svg" width="20" height="20" valign="middle" alt="Windows">&nbsp;**Scoop** | both | both | both |  | Windows&nbsp;10+ |
 | <img src="docs/icons/android.svg" width="20" height="20" valign="middle" alt="Android">&nbsp;**Termux** |  | `bonk` | `bonk` |  | Termux:API |
 
