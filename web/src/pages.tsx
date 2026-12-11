@@ -33,7 +33,8 @@ function Intro({ text }: { text: Text }) {
       </p>
       <p className="key">
         {text.key} <a href="/bonk.asc">bonk.asc</a> · <a href="/bonk.gpg">bonk.gpg</a> ·{" "}
-        {text.fingerprint} <code>{SPACED}</code>
+        {text.fingerprint} <code>{SPACED}</code> · FreeBSD pkg:{" "}
+        <a href="/bonk-pkg.pub">bonk-pkg.pub</a>
       </p>
     </header>
   );

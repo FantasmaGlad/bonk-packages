@@ -5,7 +5,7 @@
 <h1 align="center">bonk-packages</h1>
 
 <p align="center">
-  Signed APT, DNF, Zypper, pacman and Termux repositories, Scoop manifests and install scripts for Bonk.
+  Signed APT, DNF, Zypper, pacman, FreeBSD pkg and Termux repositories, Scoop manifests and install scripts for Bonk.
 </p>
 
 <p align="center">
@@ -32,6 +32,12 @@ RSA 4096, valid until 2031-10-30, at <https://packages.bonk-os.app/bonk.asc>:
 8DE6 80FF BE47 5B66 3E8B  019A 7578 66E3 4D67 014B
 ```
 
+The FreeBSD repositories are signed by an RSA 4096 key of their own, at <https://packages.bonk-os.app/bonk-pkg.pub>, SHA-256:
+
+```text
+b89dbd59658bdd42cb3adb6e526527d0b32651e592966712dc12b9425582f792
+```
+
 ## Repositories
 
 Setup commands for each manager, and the install scripts for `bonk-cli` alone: [bonk-os.app/install](https://bonk-os.app/install/). `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build.
@@ -41,6 +47,7 @@ Setup commands for each manager, and the install scripts for `bonk-cli` alone: [
 | <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**APT** | both | both | both | both | Debian,&nbsp;Ubuntu |
 | <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;<img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="opensuse">&nbsp;**DNF,&nbsp;Zypper** | both | both | both | both | Fedora,&nbsp;RHEL,&nbsp;SUSE |
 | <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**pacman** | both | both | both | both | Arch&nbsp;Linux |
+| <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**pkg** | both | both | `bonk-cli` | `bonk-cli` | FreeBSD&nbsp;14+ |
 | <img src="docs/icons/windows.svg" width="20" height="20" valign="middle" alt="Windows">&nbsp;**Scoop** | both | both | both |  | Windows&nbsp;10+ |
 | <img src="docs/icons/android.svg" width="20" height="20" valign="middle" alt="Android">&nbsp;**Termux** |  | `bonk` | `bonk` |  | Termux:API |
 
