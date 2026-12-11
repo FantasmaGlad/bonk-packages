@@ -12,8 +12,8 @@ export const EN: Text = {
   fingerprint: "Fingerprint:",
   others: "macOS 12+ (Homebrew), Windows 10+ (Scoop)",
   scripts:
-    "Without a window or package manager, on Linux, macOS or Windows; on Termux (Android, without root), the first one after pkg install termux-api; on FreeBSD, as root, the first one sets up the signed pkg repository and installs bonk from it. Elsewhere they check the release with gpg, with gh signed in (gh auth login), or with cosign (and jq for install.sh):",
-  cli: "Replace bonk with bonk-cli for the command line only build. Both install the bonk command: APT, DNF, Zypper, pacman and pkg replace one with the other; with Scoop, remove the other first.",
+    "Without a window or package manager, on Linux, macOS or Windows; on Termux (Android, without root), the first one after pkg install termux-api; on FreeBSD, as root, the first one, read with fetch -o - in place of curl -fsSL, sets up the signed pkg repository and installs bonk from it. Elsewhere they check the release with gpg, with gh signed in (gh auth login), or with cosign (and jq for install.sh):",
+  cli: "Replace bonk with bonk-cli for the command line only build. Both install the bonk command: APT, DNF, Zypper, pacman and pkg replace one with the other; with Homebrew and Scoop, remove the other first.",
   links: [
     ["https://bonk-os.app/install/", "Install"],
     ["https://security.bonk-os.app", "Security"],

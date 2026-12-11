@@ -4,4 +4,4 @@ Do not report a vulnerability in a public issue. Use the [private report](https:
 
 The policy, its scope (including this repository) and its timelines are those of Bonk: [security policy](https://github.com/FantasmaGlad/Bonk/security/policy) and <https://security.bonk-os.app>.
 
-Repository signing key: `8DE6 80FF BE47 5B66 3E8B 019A 7578 66E3 4D67 014B`.
+Repository signing key: `8DE6 80FF BE47 5B66 3E8B 019A 7578 66E3 4D67 014B`. The FreeBSD repositories are signed by a key of their own, `bonk-pkg.pub`, SHA-256 `b89dbd59658bdd42cb3adb6e526527d0b32651e592966712dc12b9425582f792`.
