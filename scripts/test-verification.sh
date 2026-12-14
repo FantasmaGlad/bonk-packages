@@ -59,7 +59,6 @@ assert_output() {
   fi
 }
 
-# Releases whose signature GitHub lacks serve it from the GitLab mirror.
 mkdir "$work/genuine"
 curl -fsSL "$release/SHA256SUMS" -o "$work/genuine/SHA256SUMS"
 for f in SHA256SUMS.asc bonk-release-key.asc; do

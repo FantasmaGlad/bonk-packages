@@ -1,6 +1,3 @@
-# Usage: test-verification.ps1 <install.ps1>
-# Needs gpg and a provenance tool (gh signed in, or cosign): the genuine release installs with both checks
-# passed; a hidden signature, a substituted archive and a modified SHA256SUMS are refused.
 param([Parameter(Mandatory)][string]$script)
 $ErrorActionPreference = 'Stop'
 
@@ -43,7 +40,6 @@ function Assert-Output($case, [string]$expected, [string]$name) {
 }
 
 try {
-  # Releases whose signature GitHub lacks serve it from the GitLab mirror.
   $genuine = New-Item -ItemType Directory -Path (Join-Path $work 'genuine')
   Invoke-WebRequest "$release/SHA256SUMS" -OutFile "$genuine\SHA256SUMS" -UseBasicParsing
   foreach ($f in 'SHA256SUMS.asc', 'bonk-release-key.asc') {
@@ -85,5 +81,4 @@ try {
 } finally {
   Remove-Item $work -Recurse -Force
 }
-# The last case leaves the refused install's exit code in LASTEXITCODE, which the runner would report.
 exit 0

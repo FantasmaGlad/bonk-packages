@@ -32,7 +32,6 @@ jobs:
       - name: Tests
         working-directory: scripts
         run: python3 -m unittest -q test_counters
-      # Its own branch: the daily commit never goes through main, its review and its checks.
       - name: Count the finished days and write them to the counters branch
         if: github.event_name != 'pull_request'
         env:
@@ -61,7 +60,6 @@ jobs:
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "chore(counters): record downloads of packages.bonk-os.app"
           git -C "$ledger" push -q origin HEAD:counters
-      # A push made with the workflow token starts no workflow: the copy to GitLab is asked for here.
       - name: Copy to GitLab
         if: github.event_name != 'pull_request'
         env:

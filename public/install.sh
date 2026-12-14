@@ -22,7 +22,6 @@ check_signature() {
   fi
   if ! curl -fsSL "$base/SHA256SUMS.asc" -o "$work/SHA256SUMS.asc" \
     || ! curl -fsSL "$base/bonk-release-key.asc" -o "$work/key.asc"; then
-    # A host that hides the signature would otherwise leave only a SHA-256 it serves itself.
     [ "${BONK_INSECURE:-}" = 1 ] \
       || fail "Bonk $version has no signature of SHA256SUMS. BONK_INSECURE=1 installs it without this check."
     warn "Bonk $version has no signature of SHA256SUMS: the signature was not checked."
@@ -32,7 +31,6 @@ check_signature() {
   gpg --homedir "$work/gnupg" --batch --import "$work/key.asc" > "$work/gpg.txt" 2>&1 || true
   gpg --homedir "$work/gnupg" --batch --status-fd 1 --verify "$work/SHA256SUMS.asc" "$work/SHA256SUMS" \
     >> "$work/gpg.txt" 2>&1 || true
-  # VALIDSIG ends with the fingerprint of the primary key that made the signature.
   if ! grep -q "^\[GNUPG:\] VALIDSIG .* $RELEASE_KEY\$" "$work/gpg.txt"; then
     cat "$work/gpg.txt" >&2
     fail "SHA256SUMS of Bonk $version is not signed by the Bonk release key $RELEASE_KEY."
@@ -40,7 +38,6 @@ check_signature() {
   echo "SHA256SUMS signed by the Bonk release key $RELEASE_KEY."
 }
 
-# Without a token the API allows 60 requests an hour per address, shared behind a NAT. Prints the HTTP status.
 read_attestations() {
   url="https://api.github.com/repos/$REPO/attestations/sha256:$(sha256 "$1")"
   if [ -n "${GITHUB_TOKEN:-}" ]; then
@@ -51,12 +48,10 @@ read_attestations() {
 }
 
 cosign_attestation() {
-  # A called workflow signs under its own name: any workflow of the repository at the release tag is the signer.
   identity="^https://github\\.com/$REPO/\\.github/workflows/[^/@]+@refs/tags/v$(echo "$version" | sed 's/\./\\./g')\$"
   status=$(read_attestations "$1") || status=000
   case "$status" in
     200) ;;
-    # GitHub holds no attestation for this content.
     404) return 1 ;;
     *) fail "the attestations of $archive could not be read from api.github.com (HTTP $status): try again later, set GITHUB_TOKEN, or sign in with gh auth login." ;;
   esac
@@ -82,7 +77,6 @@ provenance_tool() {
   fi
 }
 
-# With neither check, only a SHA-256 served by the same host would vouch for the archive.
 require_a_check() {
   if command -v gpg > /dev/null || [ -n "$(provenance_tool)" ] || [ "${BONK_INSECURE:-}" = 1 ]; then return; fi
   fail "nothing can authenticate Bonk $version: install gpg, gh (then gh auth login) or cosign with jq. BONK_INSECURE=1 installs it without these checks."
@@ -102,7 +96,6 @@ check_provenance() {
   echo "$archive built by the release workflow of $REPO at v$version."
 }
 
-# Termux: Bonk's package repository, so that pkg upgrade keeps it current.
 install_termux() {
   mkdir -p "$PREFIX/etc/apt/trusted.gpg.d" "$PREFIX/etc/apt/sources.list.d"
   curl -fsSL https://packages.bonk-os.app/bonk.asc -o "$work/bonk.asc"
@@ -139,7 +132,6 @@ EOF
   bonk --version
 }
 
-# The release decides which processors have a build: SHA256SUMS lists them.
 target_of() {
   machine=$(uname -m)
   case "$machine" in
@@ -153,7 +145,6 @@ target_of() {
   esac
 }
 
-# version.txt is not signed: it could name an old release, genuine and signed, to bring a fixed flaw back.
 refuse_older_release() {
   [ -x "$INSTALL_DIR/bonk" ] || return 0
   installed=$("$INSTALL_DIR/bonk" --version 2> /dev/null | awk '{ print $2 }') || return 0
@@ -183,7 +174,6 @@ install_archive() {
   "$INSTALL_DIR/bonk" --version
 }
 
-# macOS and many distributions leave ~/.local/bin out of a new terminal's PATH.
 add_to_path() {
   case ":$PATH:" in
     *":$INSTALL_DIR:"*) return ;;
@@ -217,7 +207,6 @@ case "$version" in
 esac
 refuse_older_release
 require_a_check
-# The release files, through a counted redirect to GitHub.
 base="${BONK_RELEASE_URL:-https://packages.bonk-os.app/dl/script/v$version}"
 install_archive
 add_to_path

@@ -3,7 +3,6 @@
 set -euo pipefail
 
 cd "$1"
-# One index per architecture the packages of the pool name.
 mapfile -t arches < <(find pool -name '*.deb' -exec dpkg-deb --field {} Architecture \; | sort -u)
 for arch in "${arches[@]}"; do
   mkdir -p "dists/stable/main/binary-$arch"
