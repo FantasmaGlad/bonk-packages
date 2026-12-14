@@ -1,6 +1,5 @@
 import { SITE } from "./links";
 
-// Download redirects are counted per request: crawlers stay out of them.
 export const robots = `User-agent: *\nDisallow: /dl/\n\nSitemap: ${SITE}/sitemap.xml\n`;
 
 export const sitemap = (urls: string[]): string =>

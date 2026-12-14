@@ -11,7 +11,6 @@ on:
 permissions:
   contents: read
 
-# Pull requests never publish: their own group keeps a scheduled run from replacing their pending build.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('publish-{0}', github.ref) || 'publish' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -34,11 +33,9 @@ jobs:
         run: |
           latest=$(gh release view --repo FantasmaGlad/Bonk --json tagName --jq '.tagName | ltrimstr("v")')
           published=$(curl -fsSL https://packages.bonk-os.app/version.txt || true)
-          # The release gets its signature minutes after it is published; the install scripts refuse it until then.
           signed=$(gh release view --repo FantasmaGlad/Bonk --json assets --jq 'any(.assets[]; .name == "SHA256SUMS.asc")')
           if [ "$EVENT" != schedule ] || { [ "$latest" != "$published" ] && [ "$signed" = true ]; }; then publish=true; else publish=false; fi
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
-      # Every system the repositories are installed on, before and after publishing.
       - name: Install images
         id: images
         run: |
@@ -101,7 +98,6 @@ jobs:
     name: build
     needs: [decide, site, pkg-tool]
     if: needs.decide.outputs.publish == 'true'
-    # The signing key lives in this environment, deployable from main only; pull requests use a throwaway key.
     environment: ${{ github.event_name != 'pull_request' && 'packages' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -129,7 +125,6 @@ jobs:
           rm pkg.tar.gz
           "$RUNNER_TEMP/pkg/sbin/pkg" --version
           echo "PKG=$RUNNER_TEMP/pkg/sbin/pkg" >> "$GITHUB_ENV"
-      # The site and pkg are built by jobs that hold no key; pull requests use a throwaway key.
       - name: Signing key
         env:
           KEY: ${{ github.event_name != 'pull_request' && secrets.GPG_PRIVATE_KEY || '' }}
@@ -169,7 +164,6 @@ jobs:
           echo "PKG_SIGNING_KEY_FILE=$key" >> "$GITHUB_ENV"
       - name: Build the repositories
         run: bash scripts/build.sh
-      # Install from the built tree before publishing: a broken repository never reaches the public address.
       - name: Install before publishing
         env:
           IMAGES: ${{ needs.decide.outputs.images }}
@@ -183,7 +177,6 @@ jobs:
           trap 'kill "$server"' EXIT
           for image in $(jq -r '.[]' <<< "$IMAGES"); do
             echo "::group::$image"
-            # Inline: the Termux image switches user and drops the container's environment.
             docker run --rm --network host --volume "$PWD/scripts:/s:ro" "$image" \
               sh -c "BONK_REPO_URL=http://127.0.0.1:8080 BONK_KEY_ID=$GPG_KEY_ID sh /s/test-install.sh"
             echo "::endgroup::"
@@ -218,7 +211,6 @@ jobs:
     permissions:
       deployments: write
     steps:
-      # The API lists deployments newest first.
       - name: Keep the three latest deployments of each environment
         shell: bash
         env:
@@ -250,7 +242,6 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: docker run --rm --volume "$PWD/scripts:/s:ro" "$IMAGE" sh /s/test-install.sh
 
-  # The processors no image of the list above runs on: Arch Linux has no aarch64 image, RISC-V is emulated.
   install-ports:
     name: install (${{ matrix.name }})
     needs: [decide, publication]
@@ -261,7 +252,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # pacman cannot apply the Landlock rules of its download sandbox in this container; signatures are still checked.
           - name: "Arch Linux ARM"
             os: ubuntu-24.04-arm
             image: "archlinuxarm:local"
@@ -298,8 +288,6 @@ jobs:
           docker run --rm ${PLATFORM:+--platform "$PLATFORM"} --volume "$PWD/scripts:/s:ro" "$IMAGE" \
             sh -ec "${SETUP:-:}; sh /s/test-install.sh"
 
-  # The scripts of this tree, as a user runs them: a new terminal must find bonk. On a publishing run they wait
-  # for the publication, since they read version.txt online.
   scripts:
     name: script (${{ matrix.name }})
     needs: [build, publication]
@@ -339,7 +327,6 @@ jobs:
           (Get-Command bonk).Source
           bonk --version
 
-  # Each provenance tool on each system, with a substituted archive and a modified SHA256SUMS.
   verification:
     name: verification (${{ matrix.name }})
     needs: [build, publication]
@@ -365,7 +352,6 @@ jobs:
           persist-credentials: false
       - if: matrix.tool == 'cosign'
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      # gh would take GITHUB_TOKEN and win over cosign: a gh that is never signed in hides it.
       - name: Hide gh
         if: matrix.tool == 'cosign'
         shell: bash
@@ -379,7 +365,6 @@ jobs:
       - name: gpg, macOS
         if: runner.os == 'macOS'
         run: command -v gpg || brew install gnupg
-      # The GnuPG installer of Chocolatey waits forever on the runner; Git for Windows ships gpg.
       - name: gpg, Windows
         if: runner.os == 'Windows'
         shell: pwsh

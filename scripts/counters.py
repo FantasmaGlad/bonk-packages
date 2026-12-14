@@ -20,7 +20,6 @@ HOST = "packages.bonk-os.app"
 GRAPHQL = "https://api.cloudflare.com/client/v4/graphql"
 RELEASES = "https://api.github.com/repos/{}/releases?per_page=100&page={}"
 LIMIT = 10000
-# Program files only: hash lists, signatures, keys and manifests are fetched along an install.
 PROGRAM_TYPES = {
     "archive": r"bonk(-cli)?-[^/]+\.(tar\.gz|zip)",
     "installer": r"bonk-[^/]+\.(exe|dmg)",
@@ -30,14 +29,10 @@ PROGRAM_TYPES = {
 TYPES = {kind: re.compile(rf"^{pattern}$") for kind, pattern in PROGRAM_TYPES.items()}
 PROGRAM = "(?:" + "|".join(PROGRAM_TYPES.values()) + ")"
 SCHEMA_VERSION = 1
-# Cloudflare's request analytics are sampled then extrapolated: these fields are estimates, the others exact.
 SAMPLED = ["total", "raw", "repositories", "channels"]
 ATTEMPTS = 3
 RETRY_WAIT = 20
-# Cloudflare keeps 31 days of request analytics.
 KEPT_DAYS = 30
-# A channel is counted on a 302 of /dl/<channel>/, the README links on their /download/ page,
-# a repository on the packages it serves itself.
 CHANNELS = {
     "homebrew": (302, re.compile(r"^/dl/homebrew/v[^/]+/bonk(-cli)?-[^/]+\.tar\.gz$")),
     "script": (302, re.compile(r"^/dl/script/v[^/]+/bonk-cli-[^/]+\.(tar\.gz|zip)$")),
@@ -51,7 +46,6 @@ CHANNELS = {
     "termux": (200, re.compile(r"^/termux/pool/[^/]+\.deb$")),
     "freebsd": (200, re.compile(r"^/freebsd/[^/]+/bonk[^/]*\.pkg$")),
 }
-# Served by the repositories themselves; the redirected channels reach GitHub and are in its count.
 REPOSITORIES = ["apt", "rpm", "pacman", "termux", "freebsd"]
 QUERY = """query($zone: String!, $day: Date!) { viewer { zones(filter: {zoneTag: $zone}) {
   httpRequestsAdaptiveGroups(limit: %d, filter: {date: $day, clientRequestHTTPHost: "%s"}) {
@@ -112,7 +106,6 @@ def github_type(name: str) -> str | None:
     return next((kind for kind, pattern in TYPES.items() if pattern.match(name)), None)
 
 
-# Program files carry their version in their name; SHA256SUMS and the manifests repeat in every release.
 def github_key(tag: str, name: str) -> str:
     return name if github_type(name) else f"{tag}/{name}"
 
@@ -133,7 +126,6 @@ def read_github() -> dict[str, int]:
     return files
 
 
-# A deleted release takes its counters with it on GitHub: the ledger keeps the highest count seen per file.
 def keep_github(ledger: Path, read: dict[str, int]) -> dict[str, int]:
     path = ledger / "github.json"
     kept = json.loads(path.read_text()) if path.exists() else {}
@@ -173,7 +165,6 @@ def write_totals(ledger: Path, github: dict[str, int]) -> dict:
         "counted_until": days[-1].stem if days else None,
         "total": sum(by_type.values()) + repositories,
         "raw": sum(github.values()) + repositories,
-        # Every file of every release, as GitHub counts it, deleted releases included.
         "github": {"total": sum(by_type.values()), **by_type, "all_files": sum(github.values())},
         "repositories": repositories,
         "channels": channels,
@@ -186,7 +177,6 @@ def write_totals(ledger: Path, github: dict[str, int]) -> dict:
     return summary
 
 
-# Today is still being counted: only finished days, from the oldest Cloudflare keeps.
 def days_to_count(ledger: Path, today: datetime.date) -> list[str]:
     days = [(today - datetime.timedelta(days=offset)).isoformat() for offset in range(KEPT_DAYS, 0, -1)]
     return [day for day in days if not (ledger / "days" / f"{day}.json").exists()]

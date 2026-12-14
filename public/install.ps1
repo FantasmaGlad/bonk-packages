@@ -1,4 +1,3 @@
-# Usage: irm https://packages.bonk-os.app/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
 
 $repo = 'FantasmaGlad/Bonk'
@@ -9,7 +8,6 @@ function Test-Tool([string]$name) { [bool](Get-Command $name -ErrorAction Silent
 
 function ConvertTo-Release([string]$version) { [version]($version -replace '-.*$', '') }
 
-# version.txt is not signed: it could name an old release, genuine and signed, to bring a fixed flaw back.
 function Confirm-NotOlder([string]$version, [string]$program) {
   if (-not (Test-Path $program)) { return }
   $installed = (Invoke-Tool $program @('--version')).Output | Where-Object { $_ -match '^bonk (\d+\.\d+\.\d+\S*)' } |
@@ -19,13 +17,11 @@ function Confirm-NotOlder([string]$version, [string]$program) {
   }
 }
 
-# A gpg built for MSYS (Git for Windows) reads paths as /c/x and says so on its Home line; Gpg4win reads C:/x.
 function ConvertTo-GpgPath([string]$path, [bool]$msys) {
   $path = $path.Replace('\', '/')
   if ($msys -and $path -match '^([A-Za-z]):/(.*)$') { "/$($Matches[1].ToLower())/$($Matches[2])" } else { $path }
 }
 
-# Windows PowerShell turns the standard error of a native command into a terminating error under Stop.
 function Invoke-Tool([string]$name, [string[]]$arguments) {
   $ErrorActionPreference = 'Continue'
   $output = & $name @arguments 2>&1 | ForEach-Object { "$_" }
@@ -43,7 +39,6 @@ function Confirm-Signature([string]$work, [string]$base, [string]$version) {
     Invoke-WebRequest "$base/SHA256SUMS.asc" -OutFile $signature -UseBasicParsing
     Invoke-WebRequest "$base/bonk-release-key.asc" -OutFile $key -UseBasicParsing
   } catch {
-    # A host that hides the signature would otherwise leave only a SHA-256 it serves itself.
     if ($env:BONK_INSECURE -ne '1') {
       throw "Bonk $version has no signature of SHA256SUMS. BONK_INSECURE=1 installs it without this check."
     }
@@ -58,7 +53,6 @@ function Confirm-Signature([string]$work, [string]$base, [string]$version) {
   $status = Invoke-Tool gpg @('--homedir', $homedir, '--batch', '--status-fd', '1', '--verify',
     (ConvertTo-GpgPath $signature $msys), (ConvertTo-GpgPath (Join-Path $work 'SHA256SUMS') $msys))
   Invoke-Tool gpgconf @('--homedir', $homedir, '--kill', 'all') | Out-Null
-  # VALIDSIG ends with the fingerprint of the primary key that made the signature.
   if (-not ($status.Output | Where-Object { $_ -match "^\[GNUPG:\] VALIDSIG .* $releaseKey$" })) {
     $gpg = ($import.Output + $status.Output) -join "`n"
     throw "SHA256SUMS of Bonk $version is not signed by the Bonk release key $releaseKey. gpg:`n$gpg"
@@ -68,17 +62,14 @@ function Confirm-Signature([string]$work, [string]$base, [string]$version) {
 
 function Test-CosignAttestation([string]$work, [string]$archive, [string]$version) {
   $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
-  # Without a token the API allows 60 requests an hour per address, shared behind a NAT.
   $headers = @{}
   if ($env:GITHUB_TOKEN) { $headers['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
   try {
     $response = Invoke-RestMethod "https://api.github.com/repos/$repo/attestations/sha256:$hash" -Headers $headers
   } catch {
-    # 404: GitHub holds no attestation for this content.
     if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { return $false }
     throw "the attestations of $(Split-Path $archive -Leaf) could not be read from api.github.com: try again later, set GITHUB_TOKEN, or sign in with gh auth login. $($_.Exception.Message)"
   }
-  # A called workflow signs under its own name: any workflow of the repository at the release tag is the signer.
   $identity = "^https://github\.com/$repo/\.github/workflows/[^/@]+@refs/tags/v$([regex]::Escape($version))`$"
   $bundle = Join-Path $work 'bundle.json'
   foreach ($attestation in $response.attestations) {
@@ -95,7 +86,6 @@ function Get-ProvenanceTool {
   if ((Test-Tool gh) -and (Invoke-Tool gh @('auth', 'status')).Code -eq 0) { 'gh' } elseif (Test-Tool cosign) { 'cosign' }
 }
 
-# With neither check, only a SHA-256 served by the same host would vouch for the archive.
 function Confirm-Check([string]$version) {
   if ((Test-Tool gpg) -or (Get-ProvenanceTool) -or $env:BONK_INSECURE -eq '1') { return }
   throw "nothing can authenticate Bonk $version`: install gpg, gh (then gh auth login) or cosign. BONK_INSECURE=1 installs it without these checks."
@@ -130,12 +120,10 @@ $destination = Join-Path $env:LOCALAPPDATA 'Programs\Bonk'
 Confirm-NotOlder $version (Join-Path $destination 'bonk.exe')
 Confirm-Check $version
 $folder = "bonk-cli-$version-$target"
-# The release files, through a counted redirect to GitHub.
 $base = if ($env:BONK_RELEASE_URL) { $env:BONK_RELEASE_URL } else { "https://packages.bonk-os.app/dl/script/v$version" }
 $work = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
-  # GitHub serves this file as binary: its direct answer would be bytes, never text.
   $sums = Join-Path $work 'SHA256SUMS'
   Invoke-WebRequest "$base/SHA256SUMS" -OutFile $sums -UseBasicParsing
   Confirm-Signature $work $base $version
@@ -158,6 +146,5 @@ if (($paths -split ';') -notcontains $destination) {
   [Environment]::SetEnvironmentVariable('Path', $updated, 'User')
   Write-Output "$destination added to the user PATH; terminals opened before need restarting."
 }
-# Run through iex, the script shares the user's session: bonk works there at once.
 if (($env:Path -split ';') -notcontains $destination) { $env:Path = "$env:Path;$destination" }
 bonk --version

@@ -1,6 +1,5 @@
 import { FINGERPRINT, SITE } from "./links";
 
-/** Package manager name and the commands that add the repository and install Bonk. */
 export const MANAGERS: [string, string][] = [
   [
     "Debian, Ubuntu (APT)",
