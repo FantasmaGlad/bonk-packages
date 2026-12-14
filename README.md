@@ -42,14 +42,14 @@ b89dbd59658bdd42cb3adb6e526527d0b32651e592966712dc12b9425582f792
 
 Setup commands for each manager, and the install scripts for `bonk-cli` alone: [bonk-os.app/install](https://bonk-os.app/install/). `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build. On FreeBSD, `install.sh` sets up the pkg repository and installs `bonk`.
 
-| Repository | x86 | x86_64 | ARM64 | RISC-V | Requirements |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**APT** | both | both | both | both | Debian,&nbsp;Ubuntu |
-| <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;<img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="opensuse">&nbsp;**DNF,&nbsp;Zypper** | both | both | both | both | Fedora,&nbsp;RHEL,&nbsp;SUSE |
-| <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**pacman** | both | both | both | both | Arch&nbsp;Linux |
-| <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**pkg** | both | both | both | both | FreeBSD&nbsp;14+ |
-| <img src="docs/icons/windows.svg" width="20" height="20" valign="middle" alt="Windows">&nbsp;**Scoop** | both | both | both |  | Windows&nbsp;10+ |
-| <img src="docs/icons/android.svg" width="20" height="20" valign="middle" alt="Android">&nbsp;**Termux** |  | `bonk` | `bonk` |  | Termux:API |
+| Repository | x86 | x86_64 | ARM64 | RISC-V |
+| :--- | :--- | :--- | :--- | :--- |
+| <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**APT**&nbsp;(Debian,&nbsp;Ubuntu) | both | both | both | both |
+| <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;<img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="opensuse">&nbsp;**DNF,&nbsp;Zypper**&nbsp;(Fedora,&nbsp;RHEL,&nbsp;SUSE) | both | both | both | both |
+| <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**pacman**&nbsp;(Arch&nbsp;Linux) | both | both | both | both |
+| <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**pkg**&nbsp;(FreeBSD&nbsp;14+) | both | both | both | both |
+| <img src="docs/icons/windows.svg" width="20" height="20" valign="middle" alt="Windows">&nbsp;**Scoop**&nbsp;(Windows&nbsp;10+) | both | both | both |  |
+| <img src="docs/icons/android.svg" width="20" height="20" valign="middle" alt="Android">&nbsp;**Termux**&nbsp;(Termux:API) |  | `bonk` | `bonk` |  |
 
 ## Latest files
 
