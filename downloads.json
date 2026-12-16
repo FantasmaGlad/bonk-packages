@@ -6,16 +6,16 @@
   "repositories",
   "channels"
  ],
- "counted_until": "2026-12-14",
- "total": 11276,
- "raw": 16226,
+ "counted_until": "2026-12-15",
+ "total": 11287,
+ "raw": 16247,
  "github": {
-  "total": 9742,
-  "archive": 3758,
-  "installer": 417,
-  "package": 5461,
+  "total": 9753,
+  "archive": 3766,
+  "installer": 418,
+  "package": 5463,
   "android": 106,
-  "all_files": 14692
+  "all_files": 14713
  },
  "repositories": 1534,
  "channels": {
@@ -23,7 +23,7 @@
   "script": 507,
   "scoop": 103,
   "gentoo": 0,
-  "site": 229,
+  "site": 243,
   "readme": 271,
   "apt": 673,
   "rpm": 518,
