@@ -20,5 +20,3 @@ apt-ftparchive \
   -o "APT::FTPArchive::Release::Architectures=${arches[*]}" \
   release dists/stable > "$release"
 mv "$release" dists/stable/Release
-gpg --batch --yes --local-user "$GPG_KEY_ID" --clearsign -o dists/stable/InRelease dists/stable/Release
-gpg --batch --yes --local-user "$GPG_KEY_ID" --armor --detach-sign -o dists/stable/Release.gpg dists/stable/Release
