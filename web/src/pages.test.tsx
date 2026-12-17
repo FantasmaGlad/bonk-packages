@@ -94,6 +94,12 @@ it("gives the expected Portage and Homebrew commands and systems", () => {
   }
 });
 
+it("says that DNF replaces one product with the other only with --allowerasing", () => {
+  for (const page of html) {
+    expect(decode(page)).toMatch(/DNF (with|avec) --allowerasing/);
+  }
+});
+
 it("announces no channel that is not published", () => {
   for (const page of html) {
     expect(page).not.toMatch(/\b(aur|winget|yay|paru)\b/i);

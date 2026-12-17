@@ -21,7 +21,7 @@ export const FR: Text = {
   scriptsTitle: "Scripts d'installation",
   scripts:
     "Sans fenêtre ni gestionnaire de paquets, sous Linux, macOS ou Windows. Sous Termux, le premier ajoute le dépôt APT signé de Termux et installe bonk par pkg. Sous FreeBSD, en root, le premier, lu par fetch -o - au lieu de curl -fsSL, configure le dépôt pkg signé et y installe bonk. Ailleurs, ils contrôlent la version publiée avec gpg, avec gh connecté (gh auth login) ou avec cosign (et jq pour install.sh) :",
-  cli: "Remplacez bonk par bonk-cli, ou bonk-bin par bonk-cli-bin sous Portage, pour la version en ligne de commande seule. Les deux installent la commande bonk : APT, DNF, Zypper, pacman et pkg sous FreeBSD remplacent l'un par l'autre ; avec Homebrew, Scoop et Portage, retirez l'autre d'abord.",
+  cli: "Remplacez bonk par bonk-cli, ou bonk-bin par bonk-cli-bin sous Portage, pour la version en ligne de commande seule. Les deux installent la commande bonk : APT, Zypper, pacman et pkg sous FreeBSD remplacent l'un par l'autre, DNF avec --allowerasing ; avec Homebrew, Scoop et Portage, retirez l'autre d'abord.",
   links: [
     ["https://bonk-os.app/install/?lang=fr", "Installer"],
     ["https://security.bonk-os.app/fr/", "Sécurité"],
