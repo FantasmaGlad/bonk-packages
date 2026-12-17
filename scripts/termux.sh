@@ -29,7 +29,7 @@ Architecture: $arch
 Maintainer: FantasmaGlad <security@bonk-os.app>
 Depends: termux-api
 Homepage: https://bonk-os.app
-Description: Bootable media writer for USB drives, command line
+Description: Writes bootable images to USB drives, command line only
  Writes bootable images to a USB drive plugged into the phone, through termux-usb.
 CONTROL
   dpkg-deb --root-owner-group -Zxz --build "$root" "$REPO/pool/bonk_${version}_$arch.deb" > /dev/null
