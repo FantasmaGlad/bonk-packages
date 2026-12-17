@@ -1,8 +1,8 @@
+import { CHANNELS, type Channel, SCRIPTS } from "./channels";
 import { SITE, SPACED } from "./links";
 import { EN } from "./locales/en";
 import { FR } from "./locales/fr";
 import type { Text } from "./locales/text";
-import { MANAGERS } from "./managers";
 
 const urlOf = (text: Text): string => `${SITE}${text.path}`;
 
@@ -31,32 +31,45 @@ function Intro({ text }: { text: Text }) {
       <p className="lead">
         {text.lead} {text.cli}
       </p>
-      <p className="key">
+      <p className="key" id="keys">
         {text.key} <a href="/bonk.asc">bonk.asc</a> · <a href="/bonk.gpg">bonk.gpg</a> ·{" "}
-        {text.fingerprint} <code>{SPACED}</code> · FreeBSD pkg:{" "}
+        {text.fingerprint} <code>{SPACED}</code> · {text.pkgKey}{" "}
         <a href="/bonk-pkg.pub">bonk-pkg.pub</a>
       </p>
     </header>
   );
 }
 
-function Others({ text }: { text: Text }) {
+function Commands({ commands }: { commands: string }) {
   return (
-    <section>
-      <h2>{text.others}</h2>
-      <pre>
-        <code>brew install fantasmaglad/bonk/bonk</code>
-      </pre>
-      <pre>
-        <code>{`scoop install ${SITE}/scoop/bonk.json`}</code>
-      </pre>
+    <pre>
+      <code>{commands}</code>
+    </pre>
+  );
+}
+
+function ChannelSection({ channel, text }: { channel: Channel; text: Text }) {
+  const note = text.notes[channel.id];
+  return (
+    <section id={channel.id}>
+      <h2>
+        {channel.systems} ({channel.name}){" "}
+        <span className="arch">· {channel.architectures.join(", ")}</span>
+      </h2>
+      {note && <p>{note}</p>}
+      <Commands commands={channel.commands} />
+    </section>
+  );
+}
+
+function Scripts({ text }: { text: Text }) {
+  return (
+    <section id="scripts">
+      <h2>{text.scriptsTitle}</h2>
       <p>{text.scripts}</p>
-      <pre>
-        <code>{`curl -fsSL ${SITE}/install.sh | sh`}</code>
-      </pre>
-      <pre>
-        <code>{`irm ${SITE}/install.ps1 | iex`}</code>
-      </pre>
+      {SCRIPTS.map((commands) => (
+        <Commands key={commands} commands={commands} />
+      ))}
     </section>
   );
 }
@@ -87,15 +100,10 @@ function Page({ text }: { text: Text }) {
       <body data-copy={text.copy[0]} data-copied={text.copy[1]}>
         <main>
           <Intro text={text} />
-          {MANAGERS.map(([name, commands]) => (
-            <section key={name}>
-              <h2>{name}</h2>
-              <pre>
-                <code>{commands}</code>
-              </pre>
-            </section>
+          {CHANNELS.map((channel) => (
+            <ChannelSection key={channel.id} channel={channel} text={text} />
           ))}
-          <Others text={text} />
+          <Scripts text={text} />
         </main>
         <Footer text={text} />
       </body>
