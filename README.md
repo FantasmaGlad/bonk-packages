@@ -40,16 +40,19 @@ b89dbd59658bdd42cb3adb6e526527d0b32651e592966712dc12b9425582f792
 
 ## Repositories
 
-Setup commands for each manager, and the install scripts for `bonk-cli` alone: [bonk-os.app/install](https://bonk-os.app/install/). `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build. On FreeBSD, `install.sh` sets up the pkg repository and installs `bonk`.
+Setup commands for each repository: [packages.bonk-os.app](https://packages.bonk-os.app), also on [bonk-os.app/install](https://bonk-os.app/install/). The [install scripts](https://packages.bonk-os.app/#scripts) install `bonk-cli` alone. `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build. On FreeBSD, `install.sh` sets up the pkg repository and installs `bonk`. The Homebrew formulas live in [homebrew-bonk](https://github.com/FantasmaGlad/homebrew-bonk). The Gentoo ebuilds live in [bonk-overlay](https://github.com/FantasmaGlad/bonk-overlay), where `sys-apps/bonk-9999` builds the main branch.
 
-| Repository | x86 | x86_64 | ARM64 | RISC-V |
-| :--- | :--- | :--- | :--- | :--- |
-| <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**APT**&nbsp;(Debian,&nbsp;Ubuntu) | both | both | both | both |
-| <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;<img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="opensuse">&nbsp;**DNF,&nbsp;Zypper**&nbsp;(Fedora,&nbsp;RHEL,&nbsp;SUSE) | both | both | both | both |
-| <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**pacman**&nbsp;(Arch&nbsp;Linux) | both | both | both | both |
-| <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**pkg**&nbsp;(FreeBSD&nbsp;14+) | both | both | both | both |
-| <img src="docs/icons/windows.svg" width="20" height="20" valign="middle" alt="Windows">&nbsp;**Scoop**&nbsp;(Windows&nbsp;10+) | both | both | both |  |
-| <img src="docs/icons/android.svg" width="20" height="20" valign="middle" alt="Android">&nbsp;**Termux**&nbsp;(Termux:API) |  | `bonk` | `bonk` |  |
+| Repository | Architectures | Packages |
+| :--- | :--- | :--- |
+| <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**[APT](https://packages.bonk-os.app/#apt)**&nbsp;(Debian,&nbsp;Ubuntu) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;**[DNF](https://packages.bonk-os.app/#dnf)**&nbsp;(Fedora,&nbsp;RHEL) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="openSUSE">&nbsp;**[Zypper](https://packages.bonk-os.app/#zypper)**&nbsp;(openSUSE) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**[pacman](https://packages.bonk-os.app/#pacman)**&nbsp;(Arch&nbsp;Linux) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**[pkg](https://packages.bonk-os.app/#freebsd)**&nbsp;(FreeBSD&nbsp;14+) | x86 (FreeBSD 14), x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/gentoo.svg" width="20" height="20" valign="middle" alt="Gentoo">&nbsp;**[Portage](https://packages.bonk-os.app/#portage)**&nbsp;(Gentoo) | x86 (SSE2), x86_64, ARM64, RISC-V | `bonk-bin`, `bonk-cli-bin` |
+| <img src="docs/icons/homebrew.svg" width="20" height="20" valign="middle" alt="Homebrew">&nbsp;**[Homebrew](https://packages.bonk-os.app/#homebrew)**&nbsp;(macOS&nbsp;12+,&nbsp;Linux) | x86_64, ARM64 | `bonk`, `bonk-cli` |
+| <img src="docs/icons/windows.svg" width="20" height="20" valign="middle" alt="Windows">&nbsp;**[Scoop](https://packages.bonk-os.app/#scoop)**&nbsp;(Windows&nbsp;10+) | x86, x86_64, ARM64 | `bonk`, `bonk-cli` |
+| <img src="docs/icons/termux.png" width="20" height="20" valign="middle" alt="Termux">&nbsp;**[Termux](https://packages.bonk-os.app/#termux)**&nbsp;(Android,&nbsp;Termux:API) | x86_64, ARM64 | `bonk` |
 
 ## Latest files
 
@@ -68,8 +71,8 @@ Report a vulnerability as described in [SECURITY.md](docs/SECURITY.md). Contribu
 | <img src="docs/icons/bonk.png" width="20" height="20" valign="middle" alt="Bonk">&nbsp;**[Bonk](https://github.com/FantasmaGlad/Bonk)** |  | application |
 | <img src="docs/icons/bonk.png" width="20" height="20" valign="middle" alt="BonkWeb">&nbsp;**[BonkWeb](https://github.com/FantasmaGlad/BonkWeb)** | [bonk-os.app](https://bonk-os.app) | website |
 | <img src="docs/icons/bonk.png" width="20" height="20" valign="middle" alt="bonk-catalog">&nbsp;**[bonk-catalog](https://github.com/FantasmaGlad/bonk-catalog)** | [catalog.bonk-os.app](https://catalog.bonk-os.app) | image catalog |
-| <img src="docs/icons/bonk.png" width="20" height="20" valign="middle" alt="bonk-packages">&nbsp;**[bonk-packages](https://github.com/FantasmaGlad/bonk-packages)** | [packages.bonk-os.app](https://packages.bonk-os.app) | package repositories |
-| <img src="docs/icons/homebrew.svg" width="20" height="20" valign="middle" alt="homebrew-bonk">&nbsp;**[homebrew-bonk](https://github.com/FantasmaGlad/homebrew-bonk)** |  | Homebrew tap |
-| <img src="docs/icons/gentoo.svg" width="20" height="20" valign="middle" alt="bonk-overlay">&nbsp;**[bonk-overlay](https://github.com/FantasmaGlad/bonk-overlay)** |  | Gentoo overlay |
+| <img src="docs/icons/linux.svg" width="20" height="20" valign="middle" alt="bonk-packages">&nbsp;**[bonk-packages](https://github.com/FantasmaGlad/bonk-packages)** | [packages.bonk-os.app](https://packages.bonk-os.app) | package repositories |
+| <img src="docs/icons/homebrew.svg" width="20" height="20" valign="middle" alt="homebrew-bonk">&nbsp;**[homebrew-bonk](https://github.com/FantasmaGlad/homebrew-bonk)** | [packages.bonk-os.app](https://packages.bonk-os.app/#homebrew) | Homebrew tap |
+| <img src="docs/icons/gentoo.svg" width="20" height="20" valign="middle" alt="bonk-overlay">&nbsp;**[bonk-overlay](https://github.com/FantasmaGlad/bonk-overlay)** | [packages.bonk-os.app](https://packages.bonk-os.app/#portage) | Gentoo overlay |
 | <img src="docs/icons/bonk.png" width="20" height="20" valign="middle" alt="bonk-security">&nbsp;**[bonk-security](https://github.com/FantasmaGlad/bonk-security)** | [security.bonk-os.app](https://security.bonk-os.app) | security site |
 | <img src="docs/icons/bonk-collaboration.png" width="20" height="20" valign="middle" alt="bonk-collaboration">&nbsp;**[bonk-collaboration](https://github.com/FantasmaGlad/bonk-collaboration)** | [docs.bonk-os.app](https://docs.bonk-os.app) | project documentation |
