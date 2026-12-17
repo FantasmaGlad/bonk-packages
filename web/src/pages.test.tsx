@@ -97,7 +97,7 @@ it("gives every published channel and install script its install, update and uni
   });
 });
 
-it("updates and uninstalls each channel with the commands of bonk-os.app", () => {
+it("updates and uninstalls each channel and script with the expected commands", () => {
   const expected = {
     apt: ["sudo apt update && sudo apt upgrade bonk", "sudo apt remove bonk"],
     dnf: ["sudo dnf upgrade bonk", "sudo dnf remove bonk"],
