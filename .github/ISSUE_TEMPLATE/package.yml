@@ -14,6 +14,7 @@ body:
         - DNF
         - Zypper
         - pacman
+        - pkg (FreeBSD)
         - Scoop
         - Termux
         - install.sh

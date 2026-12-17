@@ -1,4 +1,4 @@
-import type { ChannelId } from "../channels";
+import type { ChannelId, Step } from "../channels";
 
 export type Text = {
   lang: "en" | "fr";
@@ -11,8 +11,10 @@ export type Text = {
   fingerprint: string;
   pkgKey: string;
   notes: Partial<Record<ChannelId, string>>;
+  steps: Record<Step, string>;
   scriptsTitle: string;
   scripts: string;
+  scriptsRemove: string;
   cli: string;
   links: [string, string][];
   other: { href: string; lang: string; label: string };

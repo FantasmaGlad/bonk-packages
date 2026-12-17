@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { ANCHORS, CHANNELS } from "./channels";
+import { ANCHORS, CHANNELS, SCRIPTS, STEPS } from "./channels";
 import { EN } from "./locales/en";
+import { FR } from "./locales/fr";
 import { PAGES } from "./pages";
 
 const html = PAGES.map(({ page }) => renderToStaticMarkup(page));
@@ -39,7 +40,7 @@ it("gives both languages, the key fingerprint and the commands of each package m
     expect(page).toContain("sudo emerge --autounmask sys-apps/bonk-bin");
     expect(page).toContain("brew install fantasmaglad/bonk/bonk");
     expect(page).toContain("/scoop/bonk.json");
-    expect(page).toContain("pkg install termux-api");
+    expect(page).not.toContain("pkg install termux-api");
     expect(page).toContain("/install.sh | sh");
     expect(page).toContain("/install.ps1 | iex");
   }
@@ -67,24 +68,76 @@ it("gives each channel, the keys and the scripts one stable anchor, the same in 
 
 it("renders each published channel in its own section with its commands", () => {
   for (const page of html) {
-    for (const { id, name, commands } of CHANNELS) {
-      const markup = section(page, id);
-      expect(markup).toContain(`(${name})`);
-      expect(commandsOf(markup)).toEqual([commands]);
+    for (const channel of CHANNELS) {
+      const markup = section(page, channel.id);
+      expect(markup).toContain(`(${channel.name})`);
+      expect(commandsOf(markup)).toEqual(STEPS.map((step) => channel[step]));
     }
   }
 });
 
+it("gives every published channel and install script its install, update and uninstall commands", () => {
+  for (const steps of [...CHANNELS, ...SCRIPTS]) {
+    for (const step of STEPS) {
+      expect(steps[step].trim()).not.toBe("");
+    }
+  }
+  [EN, FR].forEach((text, index) => {
+    const page = html[index] ?? "";
+    const labels = STEPS.map((step) => `<dt>${text.steps[step]}</dt>`).join("");
+    for (const id of [...CHANNELS.map(({ id }) => id), "scripts"]) {
+      const markup = section(page, id);
+      const count = id === "scripts" ? SCRIPTS.length : 1;
+      expect(markup.replace(/<dd>[\s\S]*?<\/dd>|<\/?div>/g, "")).toContain(labels);
+      expect(markup.match(/<dt>/g)).toHaveLength(STEPS.length * count);
+    }
+    expect(commandsOf(section(page, "scripts"))).toEqual(
+      SCRIPTS.flatMap((steps) => STEPS.map((step) => steps[step])),
+    );
+  });
+});
+
+it("updates and uninstalls each channel with the commands of bonk-os.app", () => {
+  const expected = {
+    apt: ["sudo apt update && sudo apt upgrade bonk", "sudo apt remove bonk"],
+    dnf: ["sudo dnf upgrade bonk", "sudo dnf remove bonk"],
+    zypper: ["sudo zypper update bonk", "sudo zypper remove bonk"],
+    pacman: ["sudo pacman -Syu", "sudo pacman -R bonk"],
+    freebsd: ["pkg upgrade bonk", "pkg delete bonk"],
+    portage: [
+      "sudo emaint sync --repo bonk && sudo emerge --update sys-apps/bonk-bin",
+      "sudo emerge --unmerge sys-apps/bonk-bin",
+    ],
+    homebrew: ["brew upgrade bonk", "brew uninstall bonk"],
+    scoop: [
+      "scoop uninstall bonk; scoop install https://packages.bonk-os.app/scoop/bonk.json",
+      "scoop uninstall bonk",
+    ],
+    termux: ["pkg upgrade", "pkg uninstall bonk"],
+  };
+  expect(
+    Object.fromEntries(CHANNELS.map(({ id, update, remove }) => [id, [update, remove]])),
+  ).toEqual(expected);
+  expect(SCRIPTS.map(({ install, update, remove }) => [update === install, remove])).toEqual([
+    [true, "rm ~/.local/bin/bonk"],
+    [true, 'Remove-Item -Recurse "$env:LOCALAPPDATA\\Programs\\Bonk"'],
+  ]);
+});
+
 it("gives the expected Portage and Homebrew commands and systems", () => {
   for (const page of html) {
-    expect(commandsOf(section(page, "portage"))).toEqual([
+    expect(commandsOf(section(page, "portage"))[0]).toEqual(
       [
         "sudo eselect repository add bonk git https://github.com/FantasmaGlad/bonk-overlay.git",
         "sudo emaint sync --repo bonk",
         "sudo emerge --autounmask sys-apps/bonk-bin",
       ].join("\n"),
-    ]);
-    expect(commandsOf(section(page, "homebrew"))).toEqual(["brew install fantasmaglad/bonk/bonk"]);
+    );
+    expect(commandsOf(section(page, "homebrew"))[0]).toEqual("brew install fantasmaglad/bonk/bonk");
+    expect(section(page, "apt")).toContain("Debian, Ubuntu, Mint (APT)");
+    expect(section(page, "dnf")).toContain("Fedora, RHEL, Rocky, Alma (DNF)");
+    expect(section(page, "zypper")).toContain("openSUSE, SLES (Zypper)");
+    expect(section(page, "pacman")).toContain("Arch, Manjaro (pacman)");
     expect(section(page, "homebrew")).toContain("macOS 12+, Linux (Homebrew)");
     expect(section(page, "freebsd")).toMatch(/FreeBSD 14/);
     expect(section(page, "portage")).toContain("app-eselect/eselect-repository");
