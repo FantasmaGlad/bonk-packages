@@ -11,7 +11,6 @@ grep -q "^PACKAGES_KEY_SHA256=$(sha256sum public/bonk.asc | cut -d ' ' -f 1)\$" 
 grep -q "^PKG_KEY_SHA256=$(sha256sum public/bonk-pkg.pub | cut -d ' ' -f 1)\$" public/install.sh \
   || { echo "install.sh does not pin public/bonk-pkg.pub"; exit 1; }
 cp -R public/. "$SITE/"
-cp -R web/dist/. "$SITE/"
 
 mapfile -t TAGS < <(gh release list --repo "$REPO" --limit 10 --exclude-drafts --exclude-pre-releases \
   --json tagName --jq '.[].tagName' | head -n 2)
@@ -37,3 +36,6 @@ bash scripts/freebsd.sh "$INPUT" "$SITE"
 
 touch "$SITE/.nojekyll"
 echo packages.bonk-os.app > "$SITE/CNAME"
+
+bash scripts/site-overlap.sh "$SITE" web/dist
+cp -R web/dist/. "$SITE/"
