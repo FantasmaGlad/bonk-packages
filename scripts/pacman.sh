@@ -10,9 +10,6 @@ index_repository() {
   rm -f "$repo/bonk.db" "$repo/bonk.files"
   cp "$repo/bonk.db.tar.gz" "$repo/bonk.db"
   cp "$repo/bonk.files.tar.gz" "$repo/bonk.files"
-  for f in "$repo"/*.pkg.tar.zst "$repo/bonk.db" "$repo/bonk.files"; do
-    gpg --batch --yes --local-user "$GPG_KEY_ID" --detach-sign -o "$f.sig" "$f"
-  done
 }
 
 while IFS= read -r package; do

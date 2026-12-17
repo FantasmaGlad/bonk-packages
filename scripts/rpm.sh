@@ -4,13 +4,11 @@ set -euo pipefail
 
 mapfile -t arches < <(find "$1" -name '*.rpm' | sed 's/.*\.\([^.]*\)\.rpm$/\1/' | sort -u)
 for arch in "${arches[@]}"; do
-  repo="$2/rpm/$(sed 's/^i[3-6]86$/i386/' <<< "$arch")"
+  folder=$arch
+  case $arch in i[3-6]86) folder=i386 ;; esac
+  repo="$2/rpm/$folder"
   mkdir -p "$repo"
   find "$1" -name "*.$arch.rpm" -exec cp -t "$repo" {} +
-  rpmsign --define "_gpg_name $GPG_KEY_ID" --define "__gpg /usr/bin/gpg" --addsign "$repo"/*.rpm
-  createrepo_c --quiet "$repo"
-  gpg --batch --yes --local-user "$GPG_KEY_ID" --armor --detach-sign \
-    -o "$repo/repodata/repomd.xml.asc" "$repo/repodata/repomd.xml"
 done
 cat > "$2/rpm/bonk.repo" <<'REPO'
 [bonk]
