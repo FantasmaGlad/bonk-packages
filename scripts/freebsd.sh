@@ -8,6 +8,7 @@ fi
 input=$1
 site=$2
 pkg=${PKG:-pkg}
+mkdir -p "$site/freebsd"
 
 while IFS= read -r package; do
   abi=$("$pkg" query -F "$package" '%q')

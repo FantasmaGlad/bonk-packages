@@ -154,6 +154,8 @@ jobs:
           rm pkg.tar.gz
           "$RUNNER_TEMP/pkg/sbin/pkg" --version
           echo "PKG=$RUNNER_TEMP/pkg/sbin/pkg" >> "$GITHUB_ENV"
+      - name: Test the overlap check of the site build
+        run: bash scripts/test-site-overlap.sh
       - name: Build the unsigned repositories
         run: bash scripts/build.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -12,6 +12,7 @@ index_repository() {
   cp "$repo/bonk.files.tar.gz" "$repo/bonk.files"
 }
 
+mkdir -p "$2/arch"
 while IFS= read -r package; do
   name=${package##*/}
   name=${name%.pkg.tar.zst}

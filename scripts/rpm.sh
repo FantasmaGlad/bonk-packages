@@ -2,6 +2,7 @@
 # Usage: rpm.sh <directory of releases> <site directory>
 set -euo pipefail
 
+mkdir -p "$2/rpm"
 mapfile -t arches < <(find "$1" -name '*.rpm' | sed 's/.*\.\([^.]*\)\.rpm$/\1/' | sort -u)
 for arch in "${arches[@]}"; do
   folder=$arch
