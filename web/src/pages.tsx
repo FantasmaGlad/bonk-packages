@@ -1,4 +1,4 @@
-import { CHANNELS, type Channel, SCRIPTS, SECTIONS } from "./channels";
+import { CHANNELS, type Channel, SCRIPTS, SECTIONS, STEPS, type Steps } from "./channels";
 import { SITE, SPACED } from "./links";
 import { EN } from "./locales/en";
 import { FR } from "./locales/fr";
@@ -48,6 +48,21 @@ function Commands({ commands }: { commands: string }) {
   );
 }
 
+function StepList({ steps, text }: { steps: Steps; text: Text }) {
+  return (
+    <dl className="steps">
+      {STEPS.map((step) => (
+        <div key={step}>
+          <dt>{text.steps[step]}</dt>
+          <dd>
+            <Commands commands={steps[step]} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function ChannelSection({ channel, text }: { channel: Channel; text: Text }) {
   const note = text.notes[channel.id];
   return (
@@ -57,7 +72,7 @@ function ChannelSection({ channel, text }: { channel: Channel; text: Text }) {
         <span className="arch">· {channel.architectures.join(", ")}</span>
       </h2>
       {note && <p>{note}</p>}
-      <Commands commands={channel.commands} />
+      <StepList steps={channel} text={text} />
     </section>
   );
 }
@@ -67,9 +82,10 @@ function Scripts({ text }: { text: Text }) {
     <section id={SECTIONS.scripts}>
       <h2>{text.scriptsTitle}</h2>
       <p>{text.scripts}</p>
-      {SCRIPTS.map((commands) => (
-        <Commands key={commands} commands={commands} />
+      {SCRIPTS.map((steps) => (
+        <StepList key={steps.install} steps={steps} text={text} />
       ))}
+      <p>{text.scriptsRemove}</p>
     </section>
   );
 }

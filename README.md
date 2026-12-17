@@ -5,7 +5,7 @@
 <h1 align="center">bonk-packages</h1>
 
 <p align="center">
-  Signed APT, DNF, Zypper, pacman, FreeBSD pkg and Termux repositories, Scoop manifests and install scripts for Bonk.
+  Signed APT, DNF, Zypper, pacman and FreeBSD pkg repositories, Scoop manifests, a signed Termux repository and install scripts for Bonk.
 </p>
 
 <p align="center">
@@ -40,14 +40,14 @@ b89dbd59658bdd42cb3adb6e526527d0b32651e592966712dc12b9425582f792
 
 ## Repositories
 
-Setup commands for each repository: [packages.bonk-os.app](https://packages.bonk-os.app), also on [bonk-os.app/install](https://bonk-os.app/install/). The [install scripts](https://packages.bonk-os.app/#scripts) install `bonk-cli` alone. `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build. On FreeBSD, `install.sh` sets up the pkg repository and installs `bonk`. The Homebrew formulas live in [homebrew-bonk](https://github.com/FantasmaGlad/homebrew-bonk). The Gentoo ebuilds live in [bonk-overlay](https://github.com/FantasmaGlad/bonk-overlay), where `sys-apps/bonk-9999` builds the main branch.
+Setup commands for each repository: [packages.bonk-os.app](https://packages.bonk-os.app), also on [bonk-os.app/install](https://bonk-os.app/install/). On Linux, macOS and Windows, the [install scripts](https://packages.bonk-os.app/#scripts) install `bonk-cli` alone. `bonk-cli` is the command line only build; both packages install the `bonk` command. On Termux, the `bonk` package is the command line only build. On FreeBSD, `install.sh` sets up the pkg repository and installs `bonk`. The Homebrew formulas live in [homebrew-bonk](https://github.com/FantasmaGlad/homebrew-bonk). The Gentoo ebuilds live in [bonk-overlay](https://github.com/FantasmaGlad/bonk-overlay).
 
 | Repository | Architectures | Packages |
 | :--- | :--- | :--- |
-| <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**[APT](https://packages.bonk-os.app/#apt)**&nbsp;(Debian,&nbsp;Ubuntu) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
-| <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;**[DNF](https://packages.bonk-os.app/#dnf)**&nbsp;(Fedora,&nbsp;RHEL) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
-| <img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="openSUSE">&nbsp;**[Zypper](https://packages.bonk-os.app/#zypper)**&nbsp;(openSUSE) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
-| <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**[pacman](https://packages.bonk-os.app/#pacman)**&nbsp;(Arch&nbsp;Linux) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**[APT](https://packages.bonk-os.app/#apt)**&nbsp;(Debian,&nbsp;Ubuntu,&nbsp;Mint) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;**[DNF](https://packages.bonk-os.app/#dnf)**&nbsp;(Fedora,&nbsp;RHEL,&nbsp;Rocky,&nbsp;Alma) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="openSUSE">&nbsp;**[Zypper](https://packages.bonk-os.app/#zypper)**&nbsp;(openSUSE,&nbsp;SLES) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**[pacman](https://packages.bonk-os.app/#pacman)**&nbsp;(Arch,&nbsp;Manjaro) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
 | <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**[pkg](https://packages.bonk-os.app/#freebsd)**&nbsp;(FreeBSD&nbsp;14+) | x86 (FreeBSD 14), x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
 | <img src="docs/icons/gentoo.svg" width="20" height="20" valign="middle" alt="Gentoo">&nbsp;**[Portage](https://packages.bonk-os.app/#portage)**&nbsp;(Gentoo) | x86 (SSE2), x86_64, ARM64, RISC-V | `bonk-bin`, `bonk-cli-bin` |
 | <img src="docs/icons/homebrew.svg" width="20" height="20" valign="middle" alt="Homebrew">&nbsp;**[Homebrew](https://packages.bonk-os.app/#homebrew)**&nbsp;(macOS&nbsp;12+,&nbsp;Linux) | x86_64, ARM64 | `bonk`, `bonk-cli` |

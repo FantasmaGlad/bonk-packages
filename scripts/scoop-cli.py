@@ -26,7 +26,7 @@ print(
     json.dumps(
         {
             "version": version,
-            "description": "Bonk without a window: bootable media writer, command line only.",
+            "description": "Writes bootable images to USB drives, command line only.",
             "homepage": "https://bonk-os.app",
             "license": "MIT",
             "architecture": {

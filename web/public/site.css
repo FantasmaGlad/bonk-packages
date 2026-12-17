@@ -22,6 +22,11 @@ a:hover { text-decoration-thickness: 2px; }
 code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; overflow-wrap: anywhere; }
 pre { position: relative; width: fit-content; max-width: 100%; margin: 0.3em 0 0.7em; padding: 0 2.2em 0 0; font-size: 0.88em; line-height: 1.45; }
 pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.steps { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1em; margin: 0.3em 0 0.7em; }
+.steps > div { display: contents; }
+.steps dt { font-size: 0.88em; line-height: 1.45; }
+.steps dd { margin: 0; }
+.steps pre { margin: 0 0 0.3em; }
 footer { margin-top: 1.4em; font-size: 0.85em; }
 footer p { margin: 0; }
 @media (min-width: 901px) {
@@ -34,4 +39,5 @@ footer p { margin: 0; }
 }
 @media (max-width: 600px) {
   pre { width: 100%; padding: 1.5em 0 0; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
 }
