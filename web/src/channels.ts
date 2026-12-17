@@ -11,7 +11,9 @@ export type ChannelId =
   | "scoop"
   | "termux";
 
-export type Anchor = ChannelId | "keys" | "scripts";
+export const SECTIONS = { keys: "keys", scripts: "scripts" } as const;
+
+export type Anchor = ChannelId | (typeof SECTIONS)[keyof typeof SECTIONS];
 
 export type Channel = {
   id: ChannelId;
@@ -106,4 +108,4 @@ curl -fsSL ${SITE}/install.sh | sh`,
 
 export const SCRIPTS = [`curl -fsSL ${SITE}/install.sh | sh`, `irm ${SITE}/install.ps1 | iex`];
 
-export const ANCHORS: Anchor[] = ["keys", ...CHANNELS.map(({ id }) => id), "scripts"];
+export const ANCHORS: Anchor[] = [SECTIONS.keys, ...CHANNELS.map(({ id }) => id), SECTIONS.scripts];

@@ -49,10 +49,10 @@ Setup commands for each repository: [packages.bonk-os.app](https://packages.bonk
 | <img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="openSUSE">&nbsp;**[Zypper](https://packages.bonk-os.app/#zypper)**&nbsp;(openSUSE) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
 | <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**[pacman](https://packages.bonk-os.app/#pacman)**&nbsp;(Arch&nbsp;Linux) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
 | <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**[pkg](https://packages.bonk-os.app/#freebsd)**&nbsp;(FreeBSD&nbsp;14+) | x86 (FreeBSD 14), x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
-| <img src="docs/icons/gentoo.svg" width="20" height="20" valign="middle" alt="Gentoo">&nbsp;**[Portage](https://packages.bonk-os.app/#portage)**&nbsp;(Gentoo) | x86, x86_64, ARM64, RISC-V | `bonk-bin`, `bonk-cli-bin` |
+| <img src="docs/icons/gentoo.svg" width="20" height="20" valign="middle" alt="Gentoo">&nbsp;**[Portage](https://packages.bonk-os.app/#portage)**&nbsp;(Gentoo) | x86 (SSE2), x86_64, ARM64, RISC-V | `bonk-bin`, `bonk-cli-bin` |
 | <img src="docs/icons/homebrew.svg" width="20" height="20" valign="middle" alt="Homebrew">&nbsp;**[Homebrew](https://packages.bonk-os.app/#homebrew)**&nbsp;(macOS&nbsp;12+,&nbsp;Linux) | x86_64, ARM64 | `bonk`, `bonk-cli` |
 | <img src="docs/icons/windows.svg" width="20" height="20" valign="middle" alt="Windows">&nbsp;**[Scoop](https://packages.bonk-os.app/#scoop)**&nbsp;(Windows&nbsp;10+) | x86, x86_64, ARM64 | `bonk`, `bonk-cli` |
-| <img src="docs/icons/android.svg" width="20" height="20" valign="middle" alt="Android">&nbsp;**[Termux](https://packages.bonk-os.app/#termux)**&nbsp;(Android) | x86_64, ARM64 | `bonk` |
+| <img src="docs/icons/termux.png" width="20" height="20" valign="middle" alt="Termux">&nbsp;**[Termux](https://packages.bonk-os.app/#termux)**&nbsp;(Android,&nbsp;Termux:API) | x86_64, ARM64 | `bonk` |
 
 ## Latest files
 

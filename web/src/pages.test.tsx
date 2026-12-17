@@ -75,7 +75,7 @@ it("renders each published channel in its own section with its commands", () => 
   }
 });
 
-it("takes the Portage and Homebrew commands from the overlay and the tap", () => {
+it("gives the expected Portage and Homebrew commands and systems", () => {
   for (const page of html) {
     expect(commandsOf(section(page, "portage"))).toEqual([
       [
@@ -87,6 +87,10 @@ it("takes the Portage and Homebrew commands from the overlay and the tap", () =>
     expect(commandsOf(section(page, "homebrew"))).toEqual(["brew install fantasmaglad/bonk/bonk"]);
     expect(section(page, "homebrew")).toContain("macOS 12+, Linux (Homebrew)");
     expect(section(page, "freebsd")).toMatch(/FreeBSD 14/);
+    expect(section(page, "portage")).toContain("app-eselect/eselect-repository");
+    expect(section(page, "homebrew")).toContain("macOS 12");
+    expect(section(page, "homebrew")).toContain("26");
+    expect(section(page, "scripts")).toMatch(/APT/);
   }
 });
 

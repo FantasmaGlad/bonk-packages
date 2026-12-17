@@ -1,4 +1,4 @@
-import { CHANNELS, type Channel, SCRIPTS } from "./channels";
+import { CHANNELS, type Channel, SCRIPTS, SECTIONS } from "./channels";
 import { SITE, SPACED } from "./links";
 import { EN } from "./locales/en";
 import { FR } from "./locales/fr";
@@ -31,7 +31,7 @@ function Intro({ text }: { text: Text }) {
       <p className="lead">
         {text.lead} {text.cli}
       </p>
-      <p className="key" id="keys">
+      <p className="key" id={SECTIONS.keys}>
         {text.key} <a href="/bonk.asc">bonk.asc</a> · <a href="/bonk.gpg">bonk.gpg</a> ·{" "}
         {text.fingerprint} <code>{SPACED}</code> · {text.pkgKey}{" "}
         <a href="/bonk-pkg.pub">bonk-pkg.pub</a>
@@ -64,7 +64,7 @@ function ChannelSection({ channel, text }: { channel: Channel; text: Text }) {
 
 function Scripts({ text }: { text: Text }) {
   return (
-    <section id="scripts">
+    <section id={SECTIONS.scripts}>
       <h2>{text.scriptsTitle}</h2>
       <p>{text.scripts}</p>
       {SCRIPTS.map((commands) => (
