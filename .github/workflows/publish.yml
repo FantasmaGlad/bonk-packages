@@ -560,3 +560,15 @@ jobs:
           scoop uninstall bonk
           scoop install https://packages.bonk-os.app/scoop/bonk-cli.json
           bonk --version
+
+  result:
+    name: publish result
+    needs: [decide, site, pkg-tool, build, sign, check, scripts, verification]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check the results of the jobs
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
