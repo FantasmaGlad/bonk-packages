@@ -7,14 +7,14 @@ INPUT=$PWD/input
 rm -rf "$SITE" "$INPUT"
 mkdir -p "$INPUT" "$SITE"
 grep -q "^PACKAGES_KEY_SHA256=$(sha256sum public/bonk.asc | cut -d ' ' -f 1)\$" public/install.sh \
-  || { echo "install.sh does not pin public/bonk.asc"; exit 1; }
+  || { echo "ERROR: install.sh does not pin public/bonk.asc; nothing is published" >&2; exit 1; }
 grep -q "^PKG_KEY_SHA256=$(sha256sum public/bonk-pkg.pub | cut -d ' ' -f 1)\$" public/install.sh \
-  || { echo "install.sh does not pin public/bonk-pkg.pub"; exit 1; }
+  || { echo "ERROR: install.sh does not pin public/bonk-pkg.pub; nothing is published" >&2; exit 1; }
 cp -R public/. "$SITE/"
 
 mapfile -t TAGS < <(gh release list --repo "$REPO" --limit 10 --exclude-drafts --exclude-pre-releases \
   --json tagName --jq '.[].tagName' | head -n 2)
-[ "${#TAGS[@]}" -gt 0 ] || { echo "no published release"; exit 1; }
+[ "${#TAGS[@]}" -gt 0 ] || { echo "ERROR: no published release; nothing is published" >&2; exit 1; }
 echo "${TAGS[0]#v}" > "$SITE/version.txt"
 python3 scripts/links.py "${TAGS[0]}" "$SITE"
 
