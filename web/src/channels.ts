@@ -32,6 +32,8 @@ const WITHOUT_X86 = ["x86_64", "ARM64", "RISC-V"];
 
 const ALL = ["x86", ...WITHOUT_X86];
 
+const REMOVE_RPM_KEY = `sudo rpm -e $(rpm -qa 'gpg-pubkey*' | grep -i ${FINGERPRINT.slice(-8).toLowerCase()})`;
+
 const UNIX_SCRIPT = `curl -fsSL ${SITE}/install.sh | sh`;
 
 const WINDOWS_SCRIPT = `irm ${SITE}/install.ps1 | iex`;
@@ -59,7 +61,8 @@ sudo rm /etc/apt/sources.list.d/bonk.list /etc/apt/keyrings/bonk.gpg`,
 sudo dnf install bonk`,
     update: "sudo dnf upgrade bonk",
     remove: `sudo dnf remove bonk
-sudo rm /etc/yum.repos.d/bonk.repo`,
+sudo rm /etc/yum.repos.d/bonk.repo
+${REMOVE_RPM_KEY}`,
   },
   {
     id: "zypper",
@@ -71,7 +74,8 @@ sudo zypper addrepo ${SITE}/rpm/bonk.repo
 sudo zypper refresh && sudo zypper install bonk`,
     update: "sudo zypper update bonk",
     remove: `sudo zypper remove bonk
-sudo zypper removerepo bonk`,
+sudo zypper removerepo bonk
+${REMOVE_RPM_KEY}`,
   },
   {
     id: "pacman",
@@ -84,7 +88,7 @@ printf '\\n[bonk]\\nSigLevel = Required\\nServer = ${SITE}/arch/$arch\\n' | sudo
 sudo pacman -Syu bonk`,
     update: "sudo pacman -Syu",
     remove: `sudo pacman -R bonk
-sudo sed -i '/^\\[bonk\\]$/,/^Server = /d' /etc/pacman.conf
+sudo sed -i '/^\\[bonk\\]$/,/^Server *=/d' /etc/pacman.conf
 sudo pacman-key --delete ${FINGERPRINT}`,
   },
   {

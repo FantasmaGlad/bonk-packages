@@ -103,11 +103,17 @@ it("updates and uninstalls each channel and script with the expected commands", 
       "sudo apt update && sudo apt upgrade bonk",
       "sudo apt remove bonk\nsudo rm /etc/apt/sources.list.d/bonk.list /etc/apt/keyrings/bonk.gpg",
     ],
-    dnf: ["sudo dnf upgrade bonk", "sudo dnf remove bonk\nsudo rm /etc/yum.repos.d/bonk.repo"],
-    zypper: ["sudo zypper update bonk", "sudo zypper remove bonk\nsudo zypper removerepo bonk"],
+    dnf: [
+      "sudo dnf upgrade bonk",
+      "sudo dnf remove bonk\nsudo rm /etc/yum.repos.d/bonk.repo\nsudo rpm -e $(rpm -qa 'gpg-pubkey*' | grep -i 4d67014b)",
+    ],
+    zypper: [
+      "sudo zypper update bonk",
+      "sudo zypper remove bonk\nsudo zypper removerepo bonk\nsudo rpm -e $(rpm -qa 'gpg-pubkey*' | grep -i 4d67014b)",
+    ],
     pacman: [
       "sudo pacman -Syu",
-      "sudo pacman -R bonk\nsudo sed -i '/^\\[bonk\\]$/,/^Server = /d' /etc/pacman.conf\nsudo pacman-key --delete 8DE680FFBE475B663E8B019A757866E34D67014B",
+      "sudo pacman -R bonk\nsudo sed -i '/^\\[bonk\\]$/,/^Server *=/d' /etc/pacman.conf\nsudo pacman-key --delete 8DE680FFBE475B663E8B019A757866E34D67014B",
     ],
     freebsd: [
       "pkg upgrade bonk",
