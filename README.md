@@ -45,9 +45,9 @@ Setup commands for each repository: [packages.bonk-os.app](https://packages.bonk
 | Repository | Architectures | Packages |
 | :--- | :--- | :--- |
 | <img src="docs/icons/debian.svg" width="20" height="20" valign="middle" alt="Debian">&nbsp;**[APT](https://packages.bonk-os.app/#apt)**&nbsp;(Debian,&nbsp;Ubuntu,&nbsp;Mint) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
-| <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;**[DNF](https://packages.bonk-os.app/#dnf)**&nbsp;(Fedora,&nbsp;RHEL,&nbsp;Rocky,&nbsp;Alma) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/fedora.svg" width="20" height="20" valign="middle" alt="Fedora">&nbsp;**[DNF](https://packages.bonk-os.app/#dnf)**&nbsp;(Fedora,&nbsp;RHEL,&nbsp;Rocky,&nbsp;Alma) | x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
 | <img src="docs/icons/opensuse.svg" width="20" height="20" valign="middle" alt="openSUSE">&nbsp;**[Zypper](https://packages.bonk-os.app/#zypper)**&nbsp;(openSUSE,&nbsp;SLES) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
-| <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**[pacman](https://packages.bonk-os.app/#pacman)**&nbsp;(Arch,&nbsp;Manjaro) | x86, x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
+| <img src="docs/icons/arch.svg" width="20" height="20" valign="middle" alt="Arch Linux">&nbsp;**[pacman](https://packages.bonk-os.app/#pacman)**&nbsp;(Arch,&nbsp;Manjaro) | x86 (Arch Linux 32), x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
 | <img src="docs/icons/freebsd.png" width="20" height="20" valign="middle" alt="FreeBSD">&nbsp;**[pkg](https://packages.bonk-os.app/#freebsd)**&nbsp;(FreeBSD&nbsp;14+) | x86 (FreeBSD 14), x86_64, ARM64, RISC-V | `bonk`, `bonk-cli` |
 | <img src="docs/icons/gentoo.svg" width="20" height="20" valign="middle" alt="Gentoo">&nbsp;**[Portage](https://packages.bonk-os.app/#portage)**&nbsp;(Gentoo) | x86 (SSE2), x86_64, ARM64, RISC-V | `bonk-bin`, `bonk-cli-bin` |
 | <img src="docs/icons/homebrew.svg" width="20" height="20" valign="middle" alt="Homebrew">&nbsp;**[Homebrew](https://packages.bonk-os.app/#homebrew)**&nbsp;(macOS&nbsp;12+,&nbsp;Linux) | x86_64, ARM64 | `bonk`, `bonk-cli` |

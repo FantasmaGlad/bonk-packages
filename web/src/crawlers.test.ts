@@ -7,5 +7,6 @@ it("lists both languages and keeps crawlers off the counted download redirects",
   expect(xml).toContain("<loc>https://packages.bonk-os.app/</loc>");
   expect(xml).toContain("<loc>https://packages.bonk-os.app/fr/</loc>");
   expect(robots).toContain("Disallow: /dl/\n");
+  expect(robots).toContain("Disallow: /download/\n");
   expect(robots).toContain("Sitemap: https://packages.bonk-os.app/sitemap.xml\n");
 });

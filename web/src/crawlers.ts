@@ -1,6 +1,6 @@
 import { SITE } from "./links";
 
-export const robots = `User-agent: *\nDisallow: /dl/\n\nSitemap: ${SITE}/sitemap.xml\n`;
+export const robots = `User-agent: *\nDisallow: /dl/\nDisallow: /download/\n\nSitemap: ${SITE}/sitemap.xml\n`;
 
 export const sitemap = (urls: string[]): string =>
   [

@@ -48,7 +48,7 @@ CHANNELS = {
 }
 REPOSITORIES = ["apt", "rpm", "pacman", "termux", "freebsd"]
 QUERY = """query($zone: String!, $day: Date!) { viewer { zones(filter: {zoneTag: $zone}) {
-  httpRequestsAdaptiveGroups(limit: %d, filter: {date: $day, clientRequestHTTPHost: "%s"}) {
+  httpRequestsAdaptiveGroups(limit: %d, filter: {date: $day, clientRequestHttpHost: "%s"}) {
     count dimensions { clientRequestPath edgeResponseStatus } } } } }""" % (LIMIT, HOST)
 
 

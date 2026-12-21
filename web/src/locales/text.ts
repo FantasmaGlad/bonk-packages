@@ -16,6 +16,7 @@ export type Text = {
   scripts: string;
   scriptsRemove: string;
   cli: string;
+  version: string;
   links: [string, string][];
   other: { href: string; lang: string; label: string };
 };

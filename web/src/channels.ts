@@ -28,7 +28,11 @@ export type Channel = Steps & {
   architectures: string[];
 };
 
-const ALL = ["x86", "x86_64", "ARM64", "RISC-V"];
+const WITHOUT_X86 = ["x86_64", "ARM64", "RISC-V"];
+
+const ALL = ["x86", ...WITHOUT_X86];
+
+const REMOVE_RPM_KEY = `sudo rpm -e $(rpm -qa 'gpg-pubkey*' | grep -i ${FINGERPRINT.slice(-8).toLowerCase()})`;
 
 const UNIX_SCRIPT = `curl -fsSL ${SITE}/install.sh | sh`;
 
@@ -45,17 +49,20 @@ curl -fsSL ${SITE}/bonk.gpg | sudo tee /etc/apt/keyrings/bonk.gpg > /dev/null
 echo "deb [signed-by=/etc/apt/keyrings/bonk.gpg] ${SITE}/debian stable main" | sudo tee /etc/apt/sources.list.d/bonk.list
 sudo apt update && sudo apt install bonk`,
     update: "sudo apt update && sudo apt upgrade bonk",
-    remove: "sudo apt remove bonk",
+    remove: `sudo apt remove bonk
+sudo rm /etc/apt/sources.list.d/bonk.list /etc/apt/keyrings/bonk.gpg`,
   },
   {
     id: "dnf",
     name: "DNF",
     systems: "Fedora, RHEL, Rocky, Alma",
-    architectures: ALL,
+    architectures: WITHOUT_X86,
     install: `sudo curl -fsSL ${SITE}/rpm/bonk.repo -o /etc/yum.repos.d/bonk.repo
 sudo dnf install bonk`,
     update: "sudo dnf upgrade bonk",
-    remove: "sudo dnf remove bonk",
+    remove: `sudo dnf remove bonk
+sudo rm /etc/yum.repos.d/bonk.repo
+${REMOVE_RPM_KEY}`,
   },
   {
     id: "zypper",
@@ -66,7 +73,9 @@ sudo dnf install bonk`,
 sudo zypper addrepo ${SITE}/rpm/bonk.repo
 sudo zypper refresh && sudo zypper install bonk`,
     update: "sudo zypper update bonk",
-    remove: "sudo zypper remove bonk",
+    remove: `sudo zypper remove bonk
+sudo zypper removerepo bonk
+${REMOVE_RPM_KEY}`,
   },
   {
     id: "pacman",
@@ -78,7 +87,9 @@ sudo pacman-key --lsign-key ${FINGERPRINT}
 printf '\\n[bonk]\\nSigLevel = Required\\nServer = ${SITE}/arch/$arch\\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu bonk`,
     update: "sudo pacman -Syu",
-    remove: "sudo pacman -R bonk",
+    remove: `sudo pacman -R bonk
+sudo sed -i '/^\\[bonk\\]$/,/^Server *=/d' /etc/pacman.conf
+sudo pacman-key --delete ${FINGERPRINT}`,
   },
   {
     id: "freebsd",
@@ -90,7 +101,8 @@ fetch -o /usr/local/etc/pkg/keys/bonk.pub ${SITE}/bonk-pkg.pub
 printf 'bonk: { url: "%s", signature_type: "pubkey", pubkey: "/usr/local/etc/pkg/keys/bonk.pub", enabled: yes }\\n' "${SITE}/freebsd/$(uname -p)" > /usr/local/etc/pkg/repos/bonk.conf
 pkg install bonk`,
     update: "pkg upgrade bonk",
-    remove: "pkg delete bonk",
+    remove: `pkg delete bonk
+rm /usr/local/etc/pkg/repos/bonk.conf /usr/local/etc/pkg/keys/bonk.pub`,
   },
   {
     id: "portage",
@@ -101,7 +113,8 @@ pkg install bonk`,
 sudo emaint sync --repo bonk
 sudo emerge --autounmask sys-apps/bonk-bin`,
     update: "sudo emaint sync --repo bonk && sudo emerge --update sys-apps/bonk-bin",
-    remove: "sudo emerge --unmerge sys-apps/bonk-bin",
+    remove: `sudo emerge --unmerge sys-apps/bonk-bin
+sudo eselect repository remove -f bonk`,
   },
   {
     id: "homebrew",
@@ -110,7 +123,8 @@ sudo emerge --autounmask sys-apps/bonk-bin`,
     architectures: ["x86_64", "ARM64"],
     install: "brew install fantasmaglad/bonk/bonk",
     update: "brew upgrade bonk",
-    remove: "brew uninstall bonk",
+    remove: `brew uninstall bonk
+brew untap fantasmaglad/bonk`,
   },
   {
     id: "scoop",
@@ -128,7 +142,8 @@ sudo emerge --autounmask sys-apps/bonk-bin`,
     architectures: ["x86_64", "ARM64"],
     install: UNIX_SCRIPT,
     update: "pkg upgrade",
-    remove: "pkg uninstall bonk",
+    remove: `pkg uninstall bonk
+rm "$PREFIX/etc/apt/sources.list.d/bonk.list" "$PREFIX/etc/apt/trusted.gpg.d/bonk.asc"`,
   },
 ];
 
