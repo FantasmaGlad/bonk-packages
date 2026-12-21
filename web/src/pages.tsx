@@ -94,7 +94,7 @@ function Footer({ text }: { text: Text }) {
   return (
     <footer>
       <p>
-        <a href="https://bonk-os.app">bonk-os.app</a> ·{" "}
+        <a href="/version.txt">{text.version}</a> · <a href="https://bonk-os.app">bonk-os.app</a> ·{" "}
         {text.links.map(([href, label]) => (
           <span key={href}>
             <a href={href}>{label}</a> ·{" "}

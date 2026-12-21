@@ -99,21 +99,33 @@ it("gives every published channel and install script its install, update and uni
 
 it("updates and uninstalls each channel and script with the expected commands", () => {
   const expected = {
-    apt: ["sudo apt update && sudo apt upgrade bonk", "sudo apt remove bonk"],
-    dnf: ["sudo dnf upgrade bonk", "sudo dnf remove bonk"],
-    zypper: ["sudo zypper update bonk", "sudo zypper remove bonk"],
-    pacman: ["sudo pacman -Syu", "sudo pacman -R bonk"],
-    freebsd: ["pkg upgrade bonk", "pkg delete bonk"],
+    apt: [
+      "sudo apt update && sudo apt upgrade bonk",
+      "sudo apt remove bonk\nsudo rm /etc/apt/sources.list.d/bonk.list /etc/apt/keyrings/bonk.gpg",
+    ],
+    dnf: ["sudo dnf upgrade bonk", "sudo dnf remove bonk\nsudo rm /etc/yum.repos.d/bonk.repo"],
+    zypper: ["sudo zypper update bonk", "sudo zypper remove bonk\nsudo zypper removerepo bonk"],
+    pacman: [
+      "sudo pacman -Syu",
+      "sudo pacman -R bonk\nsudo sed -i '/^\\[bonk\\]$/,/^Server = /d' /etc/pacman.conf\nsudo pacman-key --delete 8DE680FFBE475B663E8B019A757866E34D67014B",
+    ],
+    freebsd: [
+      "pkg upgrade bonk",
+      "pkg delete bonk\nrm /usr/local/etc/pkg/repos/bonk.conf /usr/local/etc/pkg/keys/bonk.pub",
+    ],
     portage: [
       "sudo emaint sync --repo bonk && sudo emerge --update sys-apps/bonk-bin",
-      "sudo emerge --unmerge sys-apps/bonk-bin",
+      "sudo emerge --unmerge sys-apps/bonk-bin\nsudo eselect repository remove -f bonk",
     ],
-    homebrew: ["brew upgrade bonk", "brew uninstall bonk"],
+    homebrew: ["brew upgrade bonk", "brew uninstall bonk\nbrew untap fantasmaglad/bonk"],
     scoop: [
       "scoop uninstall bonk; scoop install https://packages.bonk-os.app/scoop/bonk.json",
       "scoop uninstall bonk",
     ],
-    termux: ["pkg upgrade", "pkg uninstall bonk"],
+    termux: [
+      "pkg upgrade",
+      'pkg uninstall bonk\nrm "$PREFIX/etc/apt/sources.list.d/bonk.list" "$PREFIX/etc/apt/trusted.gpg.d/bonk.asc"',
+    ],
   };
   expect(
     Object.fromEntries(CHANNELS.map(({ id, update, remove }) => [id, [update, remove]])),
@@ -144,6 +156,28 @@ it("gives the expected Portage and Homebrew commands and systems", () => {
     expect(section(page, "homebrew")).toContain("macOS 12");
     expect(section(page, "homebrew")).toContain("26");
     expect(section(page, "scripts")).toMatch(/APT/);
+  }
+});
+
+it("offers 32-bit x86 only where its packages install", () => {
+  for (const page of html) {
+    expect(section(page, "dnf")).not.toMatch(/x86,/);
+    expect(section(page, "zypper")).toMatch(/x86,/);
+    expect(section(page, "pacman")).toContain("Arch Linux 32");
+  }
+});
+
+it("says that the scripts stop without a tool that authenticates the release", () => {
+  for (const page of html) {
+    expect(section(page, "scripts")).toContain("BONK_INSECURE=1");
+  }
+});
+
+it("links the published version and the other sites", () => {
+  for (const page of html) {
+    expect(page).toContain('href="/version.txt"');
+    expect(page).toContain('href="https://docs.bonk-os.app"');
+    expect(page).toContain('href="https://catalog.bonk-os.app"');
   }
 });
 
