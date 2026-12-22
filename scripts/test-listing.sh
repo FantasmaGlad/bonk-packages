@@ -20,7 +20,11 @@ if command -v apt-get > /dev/null; then
   catalog=/var/lib/swcatalog
 elif command -v zypper > /dev/null; then
   zypper --non-interactive remove bonk
-  zypper --non-interactive install --no-recommends AppStream libzypp-plugin-appdata
+  zypper --non-interactive install --repo repo-oss --no-recommends AppStream libzypp-plugin-appdata || true
+  if ! rpm --query AppStream libzypp-plugin-appdata; then
+    echo "::warning::the openSUSE repository does not give AppStream: listing not checked on openSUSE"
+    exit 0
+  fi
   zypper --non-interactive refresh --force bonk
   catalog=/var/cache/swcatalog
   publisher=

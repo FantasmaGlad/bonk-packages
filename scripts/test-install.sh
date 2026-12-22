@@ -42,12 +42,11 @@ elif command -v zypper > /dev/null; then
     curl -fsSL "$U/rpm/bonk.repo" -o /tmp/bonk.repo && local_repo /tmp/bonk.repo > /tmp/bonk-local.repo
     zypper --non-interactive addrepo /tmp/bonk-local.repo
   fi
-  zypper --non-interactive refresh bonk
-  zypper --non-interactive --no-refresh install --no-recommends bonk
+  zypper --non-interactive install --repo bonk --no-recommends bonk
   check_version
   zypper --non-interactive remove bonk
-  zypper --non-interactive --no-refresh install --no-recommends bonk-cli
-  switch_back() { zypper --non-interactive remove bonk-cli && zypper --non-interactive --no-refresh install --no-recommends bonk; }
+  zypper --non-interactive install --repo bonk --no-recommends bonk-cli
+  switch_back() { zypper --non-interactive remove bonk-cli && zypper --non-interactive install --repo bonk --no-recommends bonk; }
 elif command -v dnf > /dev/null; then
   curl -fsSL "$U/rpm/bonk.repo" -o /tmp/bonk.repo
   local_repo /tmp/bonk.repo > /etc/yum.repos.d/bonk.repo
