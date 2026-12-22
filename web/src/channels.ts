@@ -1,15 +1,7 @@
 import { FINGERPRINT, SITE } from "./links";
 
 export type ChannelId =
-  | "apt"
-  | "dnf"
-  | "zypper"
-  | "pacman"
-  | "freebsd"
-  | "portage"
-  | "homebrew"
-  | "scoop"
-  | "termux";
+  "apt" | "dnf" | "zypper" | "pacman" | "freebsd" | "portage" | "homebrew" | "scoop" | "termux";
 
 export const SECTIONS = { keys: "keys", scripts: "scripts" } as const;
 
