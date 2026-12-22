@@ -270,6 +270,10 @@ jobs:
             for file in "$repo"appstream/*; do
               [ -f "$file" ] || continue
               name=${file##*/}
+              case $name in
+                appstream.xml | appdata.xml | appstream-icons*.tar | appdata-icons.tar) ;;
+                *) echo "ERROR: $file is no application catalog; nothing is published" >&2; exit 1 ;;
+              esac
               modifyrepo_c --compress-type=gz --mdtype="${name%%.*}" "$file" "${repo}repodata"
             done
             rm -rf "${repo}appstream"
