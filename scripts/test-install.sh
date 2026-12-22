@@ -4,14 +4,6 @@ PUBLIC=https://packages.bonk-os.app
 U=${BONK_REPO_URL:-$PUBLIC}
 KEY_ID=${BONK_KEY_ID:-8DE680FFBE475B663E8B019A757866E34D67014B}
 local_repo() { sed "s#$PUBLIC#$U#g" "$1"; }
-retry() {
-  for pause in 20 60; do
-    "$@" && return
-    echo "retry in $pause s: $*" >&2
-    sleep "$pause"
-  done
-  "$@"
-}
 check_version() {
   expected="bonk $(curl -fsSL "$U/version.txt")"
   actual=$(bonk --version)
@@ -50,12 +42,11 @@ elif command -v zypper > /dev/null; then
     curl -fsSL "$U/rpm/bonk.repo" -o /tmp/bonk.repo && local_repo /tmp/bonk.repo > /tmp/bonk-local.repo
     zypper --non-interactive addrepo /tmp/bonk-local.repo
   fi
-  retry zypper --non-interactive refresh
-  zypper --non-interactive install --no-recommends bonk
+  zypper --non-interactive install --repo bonk --no-recommends bonk
   check_version
   zypper --non-interactive remove bonk
-  zypper --non-interactive install --no-recommends bonk-cli
-  switch_back() { zypper --non-interactive remove bonk-cli && zypper --non-interactive install --no-recommends bonk; }
+  zypper --non-interactive install --repo bonk --no-recommends bonk-cli
+  switch_back() { zypper --non-interactive remove bonk-cli && zypper --non-interactive install --repo bonk --no-recommends bonk; }
 elif command -v dnf > /dev/null; then
   curl -fsSL "$U/rpm/bonk.repo" -o /tmp/bonk.repo
   local_repo /tmp/bonk.repo > /etc/yum.repos.d/bonk.repo
