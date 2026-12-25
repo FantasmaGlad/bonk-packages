@@ -3,7 +3,6 @@ import type { Text } from "./text";
 export const EN: Text = {
   lang: "en",
   copy: ["Copy", "Copied"],
-  path: "/",
   title: "Bonk packages",
   description:
     "Signed APT, DNF, Zypper, pacman and FreeBSD pkg repositories for Bonk, the Portage and Homebrew commands, Scoop manifests, a signed Termux repository and install scripts.",
@@ -33,5 +32,4 @@ export const EN: Text = {
     ["https://bonk-os.app/install/", "Install"],
     ["https://security.bonk-os.app", "Security"],
   ],
-  other: { href: "/fr/", lang: "fr", label: "Français" },
 };
