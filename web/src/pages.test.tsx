@@ -248,6 +248,10 @@ it("tells each page its language, its address and the same alternates", () => {
       "x-default",
     ]);
     expect(alternates.map(([, , href]) => href)).toContain(url);
+    expect(alternates.at(-1)?.[2]).toBe(PAGES[0]?.url);
+    expect(markup).toContain(`content="${new URL(url).origin}/share/${code}.png"`);
+    expect(markup).toContain(`"inLanguage":"${tag}"`);
+    expect(dir).toBe(code === "ar" ? "rtl" : "ltr");
     expect(existsSync(`public/share/${code}.png`), code).toBe(true);
     expect(markup.match(/<a href="[^"]*" lang=/g)).toHaveLength(LANGUAGES.length - 1);
   }
@@ -260,5 +264,24 @@ it("keeps options and paths readable inside right-to-left text", () => {
   }
   for (const [index, { code }] of LANGUAGES.entries()) {
     expect(decode(html[index] ?? ""), code).toContain(TEXT_BY_CODE[code].cli);
+  }
+});
+
+it("keeps the commands, options and paths of the English texts in every language", () => {
+  const fixed = (text: string) =>
+    [
+      ...text.matchAll(
+        /--[\w-]+|~\/[\w.]+|%\w+%\\[\w\\]*\w|fetch -o -|curl -fsSL|\bbonk(?:-\w+)*|gh auth login|\w+\.(?:sh|ps1)|BONK_INSECURE=1/g,
+      ),
+    ]
+      .map(([part]) => part)
+      .toSorted();
+  for (const { code } of LANGUAGES) {
+    const text = TEXT_BY_CODE[code];
+    for (const field of ["cli", "scripts", "scriptsRemove"] as const) {
+      expect(new Set(fixed(text[field])), `${code} ${field}`).toEqual(new Set(fixed(EN[field])));
+    }
+    const home = code === "en" ? "" : `${code}/`;
+    expect(text.links.map(([href]) => href)).toContain(`https://bonk-os.app/${home}install/`);
   }
 });
