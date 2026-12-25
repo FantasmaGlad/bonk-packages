@@ -41,3 +41,4 @@ footer p { margin: 0; }
   pre { width: 100%; padding: 1.5em 0 0; }
   .steps { grid-template-columns: minmax(0, 1fr); }
 }
+[dir="rtl"] :is(pre, code) { direction: ltr; unicode-bidi: isolate; }

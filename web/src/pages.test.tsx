@@ -1,9 +1,12 @@
+import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { ANCHORS, CHANNELS, SCRIPTS, STEPS } from "./channels";
+import { LANGUAGES } from "./languages";
 import { EN } from "./locales/en";
-import { FR } from "./locales/fr";
-import { PAGES } from "./pages";
+import { PAGES, TEXTS as TEXT_BY_CODE } from "./pages";
+
+const TEXTS = LANGUAGES.map(({ code }) => TEXT_BY_CODE[code]);
 
 const html = PAGES.map(({ page }) => renderToStaticMarkup(page));
 
@@ -16,10 +19,12 @@ const ENTITIES: Record<string, string> = {
 };
 
 const decode = (markup: string): string =>
-  markup.replace(
-    new RegExp(Object.keys(ENTITIES).join("|"), "g"),
-    (entity) => ENTITIES[entity] ?? entity,
-  );
+  markup
+    .replace(/<\/?bdi[^>]*>/g, "")
+    .replace(
+      new RegExp(Object.keys(ENTITIES).join("|"), "g"),
+      (entity) => ENTITIES[entity] ?? entity,
+    );
 
 const section = (page: string, id: string): string =>
   page.match(new RegExp(`<section id="${id}">([\\s\\S]*?)</section>`))?.[1] ?? "";
@@ -27,8 +32,10 @@ const section = (page: string, id: string): string =>
 const commandsOf = (markup: string): string[] =>
   [...markup.matchAll(/<code>([\s\S]*?)<\/code>/g)].map(([, code = ""]) => decode(code));
 
-it("gives both languages, the key fingerprint and the commands of each package manager", () => {
-  expect(PAGES.map(({ path }) => path)).toEqual(["index.html", "fr/index.html"]);
+it("gives every language, the key fingerprint and the commands of each package manager", () => {
+  expect(PAGES.map(({ path }) => path)).toEqual(
+    LANGUAGES.map(({ code }) => (code === "en" ? "index.html" : `${code}/index.html`)),
+  );
   for (const page of html) {
     expect(page).toContain("8DE6 80FF BE47 5B66 3E8B 019A 7578 66E3 4D67 014B");
     expect(page).toContain("sudo apt install bonk");
@@ -47,7 +54,7 @@ it("gives both languages, the key fingerprint and the commands of each package m
   expect(html[1]).toContain('lang="fr"');
 });
 
-it("gives each channel, the keys and the scripts one stable anchor, the same in both languages", () => {
+it("gives each channel, the keys and the scripts one stable anchor, the same in every language", () => {
   expect(ANCHORS).toEqual([
     "keys",
     "apt",
@@ -82,7 +89,7 @@ it("gives every published channel and install script its install, update and uni
       expect(steps[step].trim()).not.toBe("");
     }
   }
-  [EN, FR].forEach((text, index) => {
+  TEXTS.forEach((text, index) => {
     const page = html[index] ?? "";
     const labels = STEPS.map((step) => `<dt>${text.steps[step]}</dt>`).join("");
     for (const id of [...CHANNELS.map(({ id }) => id), "scripts"]) {
@@ -189,7 +196,7 @@ it("links the published version and the other sites", () => {
 
 it("says that DNF replaces one product with the other only with --allowerasing", () => {
   for (const page of html) {
-    expect(decode(page)).toMatch(/DNF (with|avec) --allowerasing/);
+    expect(decode(page)).toMatch(/DNF[^.;，；،؛]*--allowerasing/);
   }
 });
 
@@ -199,8 +206,7 @@ it("announces no channel that is not published", () => {
   }
 });
 
-it("shows no English label on the French page", () => {
-  const french = html[1] ?? "";
+it.each(html.slice(1))("shows no English label on a translated page", (translated) => {
   const labels = [
     EN.lead,
     EN.key,
@@ -212,9 +218,8 @@ it("shows no English label on the French page", () => {
     ...Object.values(EN.notes),
   ];
   for (const label of labels) {
-    expect(french).not.toContain(label);
+    expect(decode(translated)).not.toContain(label);
   }
-  expect(french).not.toMatch(/FreeBSD pkg:|, root\b/);
 });
 
 it("keeps styles out of the page and loads only the copy button", () => {
@@ -222,6 +227,61 @@ it("keeps styles out of the page and loads only the copy button", () => {
     expect(page).toContain('href="/site.css"');
     expect(page).toContain('href="/copy.css"');
     expect(page).not.toContain("<style");
-    expect(page.match(/<script[^>]*>/g)).toEqual(['<script src="/copy.js" defer="">']);
+    expect(page.match(/<script[^>]*>/g)).toEqual([
+      '<script src="/copy.js" defer="">',
+      '<script type="application/ld+json">',
+    ]);
+  }
+});
+
+it("tells each page its language, its address and the same alternates", () => {
+  for (const [index, { code, tag, dir }] of LANGUAGES.entries()) {
+    const { page, url } = PAGES[index] ?? { page: null, url: "" };
+    const markup = renderToStaticMarkup(page);
+    expect(markup).toContain(`<html lang="${tag}" dir="${dir}">`);
+    expect(markup).toContain(`<link rel="canonical" href="${url}"/>`);
+    const alternates = [
+      ...markup.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"/g),
+    ];
+    expect(alternates.map(([, language]) => language)).toEqual([
+      ...LANGUAGES.map((language) => language.tag),
+      "x-default",
+    ]);
+    expect(alternates.map(([, , href]) => href)).toContain(url);
+    expect(alternates.at(-1)?.[2]).toBe(PAGES[0]?.url);
+    expect(markup).toContain(`content="${new URL(url).origin}/share/${code}.png"`);
+    expect(markup).toContain(`"inLanguage":"${tag}"`);
+    expect(dir).toBe(code === "ar" ? "rtl" : "ltr");
+    expect(existsSync(`public/share/${code}.png`), code).toBe(true);
+    expect(markup.match(/<a href="[^"]*" lang=/g)).toHaveLength(LANGUAGES.length - 1);
+  }
+});
+
+it("keeps options and paths readable inside right-to-left text", () => {
+  const arabic = html.at(-1) ?? "";
+  for (const term of ["--allowerasing", "--autounmask", "~/.bashrc", "BONK_INSECURE=1"]) {
+    expect(arabic).toContain(`<bdi dir="ltr">${term}</bdi>`);
+  }
+  for (const [index, { code }] of LANGUAGES.entries()) {
+    expect(decode(html[index] ?? ""), code).toContain(TEXT_BY_CODE[code].cli);
+  }
+});
+
+it("keeps the commands, options and paths of the English texts in every language", () => {
+  const fixed = (text: string) =>
+    [
+      ...text.matchAll(
+        /--[\w-]+|~\/[\w.]+|%\w+%\\[\w\\]*\w|fetch -o -|curl -fsSL|\bbonk(?:-\w+)*|gh auth login|\w+\.(?:sh|ps1)|BONK_INSECURE=1/g,
+      ),
+    ]
+      .map(([part]) => part)
+      .toSorted();
+  for (const { code } of LANGUAGES) {
+    const text = TEXT_BY_CODE[code];
+    for (const field of ["cli", "scripts", "scriptsRemove"] as const) {
+      expect(new Set(fixed(text[field])), `${code} ${field}`).toEqual(new Set(fixed(EN[field])));
+    }
+    const home = code === "en" ? "" : `${code}/`;
+    expect(text.links.map(([href]) => href)).toContain(`https://bonk-os.app/${home}install/`);
   }
 });

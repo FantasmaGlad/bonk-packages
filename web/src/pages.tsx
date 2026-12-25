@@ -1,25 +1,33 @@
 import { CHANNELS, type Channel, SCRIPTS, SECTIONS, STEPS, type Steps } from "./channels";
-import { SITE, SPACED } from "./links";
+import { Alternates, LanguageLinks, Preview, Structured } from "./head";
+import { LANGUAGES, type Language, type LanguageEntry, pathOf, urlOf } from "./languages";
+import { SPACED } from "./links";
+import { AR } from "./locales/ar";
 import { EN } from "./locales/en";
+import { ES } from "./locales/es";
 import { FR } from "./locales/fr";
+import { HI } from "./locales/hi";
 import type { Text } from "./locales/text";
+import { ZH } from "./locales/zh";
+import { Prose } from "./prose";
 
-const urlOf = (text: Text): string => `${SITE}${text.path}`;
+export const TEXTS: Record<Language, Text> = { en: EN, fr: FR, es: ES, zh: ZH, hi: HI, ar: AR };
 
-function Head({ text }: { text: Text }) {
+function Head({ language, text }: { language: LanguageEntry; text: Text }) {
   return (
     <head>
       <meta charSet="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{text.title}</title>
       <meta name="description" content={text.description} />
-      <link rel="canonical" href={urlOf(text)} />
-      <link rel="alternate" hrefLang="en" href={`${SITE}/`} />
-      <link rel="alternate" hrefLang="fr" href={`${SITE}/fr/`} />
+      <link rel="canonical" href={urlOf(language.code)} />
+      <Alternates />
+      <Preview language={language} text={text} />
       <link rel="icon" href="/logo.png" />
       <link rel="stylesheet" href="/site.css" />
       <link rel="stylesheet" href="/copy.css" />
       <script src="/copy.js" defer />
+      <Structured language={language} text={text} />
     </head>
   );
 }
@@ -29,7 +37,7 @@ function Intro({ text }: { text: Text }) {
     <header>
       <h1>{text.title}</h1>
       <p className="lead">
-        {text.lead} {text.cli}
+        {text.lead} <Prose text={text.cli} />
       </p>
       <p className="key" id={SECTIONS.keys}>
         {text.key} <a href="/bonk.asc">bonk.asc</a> · <a href="/bonk.gpg">bonk.gpg</a> ·{" "}
@@ -71,7 +79,11 @@ function ChannelSection({ channel, text }: { channel: Channel; text: Text }) {
         {channel.systems} ({channel.name}){" "}
         <span className="arch">· {channel.architectures.join(", ")}</span>
       </h2>
-      {note && <p>{note}</p>}
+      {note && (
+        <p>
+          <Prose text={note} />
+        </p>
+      )}
       <StepList steps={channel} text={text} />
     </section>
   );
@@ -81,16 +93,20 @@ function Scripts({ text }: { text: Text }) {
   return (
     <section id={SECTIONS.scripts}>
       <h2>{text.scriptsTitle}</h2>
-      <p>{text.scripts}</p>
+      <p>
+        <Prose text={text.scripts} />
+      </p>
       {SCRIPTS.map((steps) => (
         <StepList key={steps.install} steps={steps} text={text} />
       ))}
-      <p>{text.scriptsRemove}</p>
+      <p>
+        <Prose text={text.scriptsRemove} />
+      </p>
     </section>
   );
 }
 
-function Footer({ text }: { text: Text }) {
+function Footer({ language, text }: { language: LanguageEntry; text: Text }) {
   return (
     <footer>
       <p>
@@ -100,19 +116,17 @@ function Footer({ text }: { text: Text }) {
             <a href={href}>{label}</a> ·{" "}
           </span>
         ))}
-        <a href="https://github.com/FantasmaGlad/bonk-packages">GitHub</a> ·{" "}
-        <a href={text.other.href} lang={text.other.lang} hrefLang={text.other.lang}>
-          {text.other.label}
-        </a>
+        <a href="https://github.com/FantasmaGlad/bonk-packages">GitHub</a>
+        <LanguageLinks current={language} />
       </p>
     </footer>
   );
 }
 
-function Page({ text }: { text: Text }) {
+function Page({ language, text }: { language: LanguageEntry; text: Text }) {
   return (
-    <html lang={text.lang}>
-      <Head text={text} />
+    <html lang={language.tag} dir={language.dir}>
+      <Head language={language} text={text} />
       <body data-copy={text.copy[0]} data-copied={text.copy[1]}>
         <main>
           <Intro text={text} />
@@ -121,14 +135,14 @@ function Page({ text }: { text: Text }) {
           ))}
           <Scripts text={text} />
         </main>
-        <Footer text={text} />
+        <Footer language={language} text={text} />
       </body>
     </html>
   );
 }
 
-export const PAGES = [EN, FR].map((text) => ({
-  path: `${text.path.slice(1)}index.html`,
-  url: urlOf(text),
-  page: <Page text={text} />,
+export const PAGES = LANGUAGES.map((language) => ({
+  path: `${pathOf(language.code).slice(1)}index.html`,
+  url: urlOf(language.code),
+  page: <Page language={language} text={TEXTS[language.code]} />,
 }));

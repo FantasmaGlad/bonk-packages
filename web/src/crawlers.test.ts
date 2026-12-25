@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { robots, sitemap } from "./crawlers";
 import { PAGES } from "./pages";
 
-it("lists both languages and keeps crawlers off the counted download redirects", () => {
+it("lists every language and keeps crawlers off the counted download redirects", () => {
   const xml = sitemap(PAGES.map(({ url }) => url));
   expect(xml).toContain("<loc>https://packages.bonk-os.app/</loc>");
   expect(xml).toContain("<loc>https://packages.bonk-os.app/fr/</loc>");

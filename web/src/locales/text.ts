@@ -1,9 +1,9 @@
 import type { ChannelId, Step } from "../channels";
+import type { Language } from "../languages";
 
 export type Text = {
-  lang: "en" | "fr";
+  lang: Language;
   copy: [string, string];
-  path: string;
   title: string;
   description: string;
   lead: string;
@@ -18,5 +18,4 @@ export type Text = {
   cli: string;
   version: string;
   links: [string, string][];
-  other: { href: string; lang: string; label: string };
 };

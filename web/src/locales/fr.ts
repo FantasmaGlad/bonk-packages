@@ -3,7 +3,6 @@ import type { Text } from "./text";
 export const FR: Text = {
   lang: "fr",
   copy: ["Copier", "Copié"],
-  path: "/fr/",
   title: "Paquets de Bonk",
   description:
     "Dépôts APT, DNF, Zypper, pacman et pkg FreeBSD signés pour Bonk, commandes Portage et Homebrew, manifestes Scoop, dépôt Termux signé et scripts d'installation.",
@@ -30,8 +29,7 @@ export const FR: Text = {
   links: [
     ["https://docs.bonk-os.app", "Documentation"],
     ["https://catalog.bonk-os.app", "Catalogue"],
-    ["https://bonk-os.app/install/?lang=fr", "Installer"],
+    ["https://bonk-os.app/fr/install/", "Installer"],
     ["https://security.bonk-os.app/fr/", "Sécurité"],
   ],
-  other: { href: "/", lang: "en", label: "English" },
 };
