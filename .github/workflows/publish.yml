@@ -155,6 +155,11 @@ jobs:
           rm pkg.tar.gz
           "$RUNNER_TEMP/pkg/sbin/pkg" --version
           echo "PKG=$RUNNER_TEMP/pkg/sbin/pkg" >> "$GITHUB_ENV"
+      - name: fdroidserver, the F-Droid repository tool
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid"
+          "$RUNNER_TEMP/fdroid/bin/pip" install --quiet --require-hashes -r .github/pip/fdroidserver.txt
+          echo "FDROID=$RUNNER_TEMP/fdroid/bin/fdroid" >> "$GITHUB_ENV"
       - name: Test the overlap check of the site build
         run: bash scripts/test-site-overlap.sh
       - name: Test the application catalog
@@ -250,6 +255,31 @@ jobs:
             exit 1
           fi
           echo "PKG_SIGNING_KEY_FILE=$key" >> "$GITHUB_ENV"
+      - name: F-Droid signing key
+        env:
+          KEY: ${{ github.event_name != 'pull_request' && secrets.FDROID_SIGNING_KEY || '' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -z "$KEY" ] && [ "$EVENT" != pull_request ]; then
+            echo "ERROR: FDROID_SIGNING_KEY missing from the packages environment; nothing is published" >&2
+            exit 1
+          fi
+          key="$RUNNER_TEMP/fdroid-signing.pem"
+          (
+            umask 077
+            if [ -z "$KEY" ]; then
+              openssl req -x509 -newkey rsa:4096 -nodes -days 2 -subj /CN=Test -keyout "$key" -out "$key.crt" 2> /dev/null
+              cat "$key.crt" >> "$key"
+            else
+              printf '%s\n' "$KEY" > "$key"
+            fi
+            openssl pkcs12 -export -in "$key" -name bonk -passout pass:bonk-index -out "$RUNNER_TEMP/fdroid-signing.p12"
+          )
+          openssl x509 -in "$key" -out "$RUNNER_TEMP/keys/bonk-fdroid.crt"
+          if [ "$EVENT" != pull_request ] && ! cmp -s "$RUNNER_TEMP/keys/bonk-fdroid.crt" site/bonk-fdroid.crt; then
+            echo "ERROR: FDROID_SIGNING_KEY does not match the published bonk-fdroid.crt; nothing is published" >&2
+            exit 1
+          fi
       - name: Sign the APT and Termux repositories
         run: |
           for repo in site/debian site/termux; do
@@ -294,6 +324,20 @@ jobs:
             [ -d "$repo" ] || continue
             "$PKG" repo -q "$repo" "rsa:$PKG_SIGNING_KEY_FILE"
           done
+      - name: Sign the F-Droid repository
+        run: |
+          cd site/fdroid/repo
+          if [ "$(sha256sum index-v2.json | cut -d ' ' -f 1)" != "$(jq -r .index.sha256 entry.json)" ]; then
+            echo "ERROR: entry.json does not name index-v2.json; nothing is published" >&2
+            exit 1
+          fi
+          for index in index-v1 entry; do zip -q -X "$index.jar" "$index.json"; done
+          store="$RUNNER_TEMP/fdroid-signing.p12"
+          jarsigner -keystore "$store" -storepass bonk-index -digestalg SHA1 -sigalg SHA1withRSA index-v1.jar bonk > /dev/null
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$apksigner" sign --min-sdk-version 23 --max-sdk-version 24 \
+            --v1-signing-enabled true --v2-signing-enabled false --v3-signing-enabled false --v4-signing-enabled false \
+            --ks "$store" --ks-pass pass:bonk-index --ks-key-alias bonk entry.jar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: public-keys
@@ -342,6 +386,11 @@ jobs:
           rm "$RUNNER_TEMP/pkg.tar.gz"
           "$RUNNER_TEMP/pkg/sbin/pkg" --version
           echo "PKG=$RUNNER_TEMP/pkg/sbin/pkg" >> "$GITHUB_ENV"
+      - name: fdroidserver, the F-Droid repository tool
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid"
+          "$RUNNER_TEMP/fdroid/bin/pip" install --quiet --require-hashes -r .github/pip/fdroidserver.txt
+          echo "FDROID=$RUNNER_TEMP/fdroid/bin/fdroid" >> "$GITHUB_ENV"
       - name: Install before publishing
         env:
           IMAGES: ${{ needs.decide.outputs.images }}
@@ -365,6 +414,7 @@ jobs:
             echo "::endgroup::"
           done
           sudo env PKG="$PKG" bash scripts/test-freebsd.sh "$tree" http://127.0.0.1:8080 "$keys/bonk-pkg.pub"
+          "${FDROID%/*}/python" scripts/test-fdroid.py "$tree" "$keys/bonk-fdroid.crt"
 
   publication:
     name: publication
