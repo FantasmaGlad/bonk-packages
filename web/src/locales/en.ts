@@ -29,6 +29,7 @@ export const EN: Text = {
   links: [
     ["https://docs.bonk-os.app", "Documentation"],
     ["https://catalog.bonk-os.app", "Catalog"],
+    ["https://discord.bonk-os.app", "Discord bot"],
     ["https://bonk-os.app/install/", "Install"],
     ["https://security.bonk-os.app", "Security"],
   ],

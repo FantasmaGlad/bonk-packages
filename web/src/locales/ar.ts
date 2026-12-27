@@ -29,6 +29,7 @@ export const AR: Text = {
   links: [
     ["https://docs.bonk-os.app", "التوثيق"],
     ["https://catalog.bonk-os.app", "الكتالوج"],
+    ["https://discord.bonk-os.app", "بوت Discord"],
     ["https://bonk-os.app/ar/install/", "التثبيت"],
     ["https://security.bonk-os.app/ar/", "الأمان"],
   ],
