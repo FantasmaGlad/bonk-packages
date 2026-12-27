@@ -29,6 +29,7 @@ export const HI: Text = {
   links: [
     ["https://docs.bonk-os.app", "दस्तावेज़ीकरण"],
     ["https://catalog.bonk-os.app", "कैटलॉग"],
+    ["https://discord.bonk-os.app", "Discord बॉट"],
     ["https://bonk-os.app/hi/install/", "इंस्टॉल"],
     ["https://security.bonk-os.app/hi/", "सुरक्षा"],
   ],

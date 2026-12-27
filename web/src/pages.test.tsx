@@ -191,6 +191,7 @@ it("links the published version and the other sites", () => {
     expect(page).toContain('href="/version.txt"');
     expect(page).toContain('href="https://docs.bonk-os.app"');
     expect(page).toContain('href="https://catalog.bonk-os.app"');
+    expect(page).toContain('href="https://discord.bonk-os.app"');
   }
 });
 

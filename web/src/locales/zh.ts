@@ -29,6 +29,7 @@ export const ZH: Text = {
   links: [
     ["https://docs.bonk-os.app", "文档"],
     ["https://catalog.bonk-os.app", "目录"],
+    ["https://discord.bonk-os.app", "Discord 机器人"],
     ["https://bonk-os.app/zh/install/", "安装"],
     ["https://security.bonk-os.app/zh/", "安全"],
   ],
