@@ -16,12 +16,15 @@ find "$INPUT" -name 'bonk-cli-*-android-*.tar.gz' -print0 | while IFS= read -r -
   version=${name#bonk-cli-}
   version=${version%-android-*}
   arch=${name##*-android-}
-  root="$work/$name"
-  mkdir -p "$root/DEBIAN" "$root/$PREFIX_DIR/bin" "$root/$PREFIX_DIR/share/doc/bonk"
-  tar -xzf "$archive" -C "$work"
-  install -m 755 "$work/$name/bonk" "$root/$PREFIX_DIR/bin/bonk"
-  install -m 644 "$work/$name/LICENSE" "$root/$PREFIX_DIR/share/doc/bonk/copyright"
-  rm -f "$work/$name/bonk" "$work/$name/LICENSE"
+  root="$work/packages/$name"
+  unpacked="$work/unpacked/$name"
+  mkdir -p "$work/unpacked" "$root/DEBIAN" "$root/$PREFIX_DIR/bin" "$root/$PREFIX_DIR/share/doc/bonk"
+  tar -xzf "$archive" -C "$work/unpacked"
+  install -m 755 "$unpacked/bonk" "$root/$PREFIX_DIR/bin/bonk"
+  install -m 644 "$unpacked/LICENSE" "$root/$PREFIX_DIR/share/doc/bonk/copyright"
+  if [ -f "$unpacked/THIRD-PARTY-NOTICES.txt" ]; then
+    install -m 644 -t "$root/$PREFIX_DIR/share/doc/bonk" "$unpacked/THIRD-PARTY-NOTICES.txt"
+  fi
   cat > "$root/DEBIAN/control" <<CONTROL
 Package: bonk
 Version: $version
