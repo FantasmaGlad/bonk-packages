@@ -25,5 +25,5 @@
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
   },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }
