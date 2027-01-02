@@ -25,7 +25,7 @@ for tag in "${TAGS[@]}"; do
   mkdir -p "$folder"
   gh release download "$tag" --repo "$REPO" --dir "$folder" \
     --pattern '*.deb' --pattern '*.rpm' --pattern '*.pkg.tar.zst' --pattern 'bonk-cli-*-android-*.tar.gz' \
-    --pattern 'bonk*-freebsd-*.pkg' \
+    --pattern 'bonk*-freebsd-*.pkg' --pattern 'bonk-*-android-arm64.apk' --pattern 'bonk-*-android-x86_64.apk' \
     --pattern SHA256SUMS
   (cd "$folder" && sha256sum --ignore-missing --check --quiet SHA256SUMS && mv SHA256SUMS "$INPUT/$tag.sums")
 done
@@ -35,6 +35,15 @@ for repo in apt rpm pacman termux; do
 done
 bash scripts/scoop.sh "$INPUT" "$SITE" "${TAGS[0]}"
 bash scripts/freebsd.sh "$INPUT" "$SITE"
+
+gh release list --repo "$REPO" --limit 10 --exclude-drafts --exclude-pre-releases --json tagName,publishedAt \
+  | jq '{packages: {"app.bonkos.bonk": {versions: [.[] | (.publishedAt | fromdate * 1000) as $date | (.tagName | ltrimstr("v")) as $version
+      | ("arm64", "x86_64") | {key: "\($version)-\(.)", value: {file: {name: "/bonk-\($version)-android-\(.).apk"}, added: $date}}]
+      | from_entries}}}' > "$INPUT/added.json"
+mkdir "$INPUT/listing"
+gh api "repos/$REPO/tarball/main" \
+  | tar -xz -C "$INPUT/listing" --strip-components=4 --wildcards '*/fastlane/metadata/android/*'
+bash scripts/fdroid.sh "$INPUT" "$SITE"
 
 touch "$SITE/.nojekyll"
 echo packages.bonk-os.app > "$SITE/CNAME"
