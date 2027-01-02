@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 # Usage: termux.sh <directory of releases> <site directory>
 set -euo pipefail
 umask 022

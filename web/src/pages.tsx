@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 FantasmaGlad
 import { CHANNELS, type Channel, SCRIPTS, SECTIONS, STEPS, type Steps } from "./channels";
 import { Alternates, LanguageLinks, Preview, Structured } from "./head";
 import { LANGUAGES, type Language, type LanguageEntry, pathOf, urlOf } from "./languages";

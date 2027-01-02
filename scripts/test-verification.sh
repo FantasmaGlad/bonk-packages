@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 # Usage: test-verification.sh <install.sh>
 # Needs gpg and a provenance tool (gh signed in, or cosign with jq): the genuine release installs with both
 # checks passed; a hidden signature, a substituted archive, a modified SHA256SUMS and an older release are refused.

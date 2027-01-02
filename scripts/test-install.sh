@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 set -eu
 PUBLIC=https://packages.bonk-os.app
 U=${BONK_REPO_URL:-$PUBLIC}
