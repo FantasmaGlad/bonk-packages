@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 """Usage: test-fdroid.py <site directory> <certificate>
 
 Reads the signed F-Droid repository of the site as a client does, with the fingerprint of the certificate, then
