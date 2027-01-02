@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 # Usage: pacman.sh <directory of releases> <site directory>
 set -euo pipefail
 

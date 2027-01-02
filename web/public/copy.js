@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 FantasmaGlad
 (() => {
   const { copy = "Copy", copied = "Copied" } = document.body.dataset;
   const labels = [copy, copied];

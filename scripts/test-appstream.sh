@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 set -euo pipefail
 
 scripts=$(cd "$(dirname "$0")" && pwd)

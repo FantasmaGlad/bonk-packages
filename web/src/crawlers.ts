@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 FantasmaGlad
 import { SITE } from "./links";
 
 export const robots = `User-agent: *\nDisallow: /dl/\nDisallow: /download/\n\nSitemap: ${SITE}/sitemap.xml\n`;

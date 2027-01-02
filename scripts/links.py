@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 """Usage: links.py <tag vX.Y.Z> <site directory>
 
 Writes download/<name without version>/index.html for each asset of the release: a stable address that
