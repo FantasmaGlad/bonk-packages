@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 FantasmaGlad
 import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
@@ -191,6 +193,7 @@ it("links the published version and the other sites", () => {
     expect(page).toContain('href="/version.txt"');
     expect(page).toContain('href="https://docs.bonk-os.app"');
     expect(page).toContain('href="https://catalog.bonk-os.app"');
+    expect(page).toContain('href="https://discord.bonk-os.app"');
   }
 });
 

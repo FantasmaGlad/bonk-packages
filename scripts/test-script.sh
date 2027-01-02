@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 # Usage: test-script.sh <bash | sh | zsh> <install.sh>
 # The install script as a user runs it, then a new shell of that kind finds bonk at the published version.
 set -eu

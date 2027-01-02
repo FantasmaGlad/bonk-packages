@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 """Usage: counters.py <ledger directory> [YYYY-MM-DD ...]
 
 Counts the downloads of each channel on packages.bonk-os.app for each given UTC day (by default the days of

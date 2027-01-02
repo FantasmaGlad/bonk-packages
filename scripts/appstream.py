@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 """Usage: appstream.py <extracted packages> <catalog directory> <site directory>
 
 Reads one <architecture>/<package>/ tree per package and writes the AppStream catalog of their applications:

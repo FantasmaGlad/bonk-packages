@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 FantasmaGlad
 import type { Text } from "./text";
 
 export const AR: Text = {
@@ -29,6 +31,7 @@ export const AR: Text = {
   links: [
     ["https://docs.bonk-os.app", "التوثيق"],
     ["https://catalog.bonk-os.app", "الكتالوج"],
+    ["https://discord.bonk-os.app", "بوت Discord"],
     ["https://bonk-os.app/ar/install/", "التثبيت"],
     ["https://security.bonk-os.app/ar/", "الأمان"],
   ],

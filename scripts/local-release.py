@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 FantasmaGlad
 """Usage: local-release.py <port> <release URL> <override directory> [missing file...]
 
 Serves the files of the override directory, answers 404 for the missing ones and

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 FantasmaGlad
 import { LANGUAGES, type LanguageEntry, pathOf, urlOf } from "./languages";
 import { SITE } from "./links";
 

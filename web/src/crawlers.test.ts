@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 FantasmaGlad
 import { expect, it } from "vitest";
 import { robots, sitemap } from "./crawlers";
 import { PAGES } from "./pages";
